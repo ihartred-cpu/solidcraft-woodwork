@@ -1481,6 +1481,12 @@ Picking any board of the box and opening Worktop starts the dialog at its values
 solid top. **Apply settings** makes the worktop again with the joinery and Panel thickness of the
 settings. A worktop made before this version is Solid.
 
+## Import room
+
+Builds the cabinets of a room from a file, each on its wall. SolidCraft asks for the folder with your room files when you install the plugin; type the file's name in **Room file**, such as `kitchen`. The cabinets are ordinary ones: change them with [Edit](#edit-a-cabinet). A cabinet whose name is already in the design stops the import before anything is built.
+
+The file's format is in [docs/dev/room.md](dev/room.md).
+
 ## Cut list
 
 Returns every board Woodwork made as length x width x thickness with quantities, and as CSV. A

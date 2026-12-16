@@ -98,7 +98,7 @@ Read only the `docs/dev` file for the area you change; update it in the same PR.
 - Corner cabinets: `docs/dev/corner.md`; End panel and filler: `docs/dev/panel.md`
 - Base, bolts, screws: `docs/dev/base.md`; Worktop: `docs/dev/worktop.md`
 - Cut list, nesting, PDF, DXF, cost: `docs/dev/cutlist.md`; Shop drawings: `docs/dev/drawing.md`
-- Place along a line: `docs/dev/line.md`
+- Place along a line: `docs/dev/line.md`; Import room (this branch only): `docs/dev/room.md`
 - Every source file: `docs/dev/layout.md`
 - The running app over MCP: `docs/dev/running-app.md`
 - Other known limits: `docs/dev/known-limits.md`

@@ -18,6 +18,7 @@ mod material;
 mod nesting;
 mod panel;
 mod pdf;
+mod room;
 mod select;
 mod settings;
 mod worktop;
@@ -1630,7 +1631,7 @@ pub fn execute(entry: &str, params: &Value, run: Run) -> Result<Value, String> {
     }
     let params = &params;
     // Woodwork settings: the design-wide joinery and hardware of a new cabinet, and the camera.
-    let ends = matches!(entry, "cabinet" | "corner" | "edit" | "worktop");
+    let ends = matches!(entry, "cabinet" | "corner" | "edit" | "worktop" | "room");
     let stored = match ends || entry == "cutlist" {
         true => run("storage.get", json!({}))?,
         false => Value::Null,
@@ -2070,6 +2071,68 @@ fn entries(entry: &str, params: &Value, stored: &Value, run: Run) -> Result<Valu
                 )?;
             }
             Ok(summary)
+        }
+        // Import room: each cabinet of a room file, as the Cabinet entry builds it.
+        "room" => {
+            let file = room::file_name(params)?;
+            let read = run("_read_file", json!({"folder": room::FOLDER, "file": file}))?;
+            let all = room::cabinets(&read)?;
+            let design = run(
+                "document.inspect",
+                json!({"bodies": false, "timeline": false}),
+            )?;
+            // Everything is checked before the first is built.
+            for cabinet in &all {
+                let name = cabinet.params["name"].as_str().unwrap_or_default();
+                check(
+                    kit::free_name(name, &design) == name,
+                    &format!("{name} is already in the design: import into a new design, or delete its cabinets first"),
+                )?;
+                let mut p = cabinet.params.clone();
+                settings::design("cabinet", &mut p, stored);
+                cabinet::checked(&p).map_err(|e| format!("{name}: {e}"))?;
+                if let Some(board) = p["material"].as_str().filter(|m| *m != "none") {
+                    check(
+                        material::BOARDS.iter().any(|b| b.0 == board),
+                        &format!("{name}: unknown material `{board}`"),
+                    )?;
+                }
+            }
+            let (mut built, mut before) = (Vec::new(), String::new());
+            for (i, cabinet) in all.iter().enumerate() {
+                let mut p = cabinet.params.clone();
+                let name = p["name"].as_str().unwrap_or_default().to_string();
+                let step = json!({"fraction": i as f64 / all.len() as f64, "message": name});
+                run("_progress", step)?;
+                p["place"] = json!("origin");
+                if cabinet.start.is_none() {
+                    p["place"] = json!("right");
+                    p["selection"] = json!([{"type": "body", "name": format!("{before} Side R")}]);
+                }
+                let summary =
+                    entries("cabinet", &p, stored, run).map_err(|e| format!("{name}: {e}"))?;
+                if let Some(start) = &cabinet.start {
+                    let occurrence = format!("{name}:1");
+                    if start.turn != 0 {
+                        run(
+                            "occurrence.move",
+                            json!({"occurrence": occurrence, "axis": [0, 0, 1],
+                                "angle": format!("{} deg", start.turn), "move_grounded": true}),
+                        )?;
+                    }
+                    run(
+                        "occurrence.move",
+                        json!({"occurrence": occurrence, "space": "world",
+                            "translate": start.at, "move_grounded": true}),
+                    )?;
+                }
+                built.push(
+                    json!({"name": name, "size": summary["size"], "linked": summary["linked"]}),
+                );
+                before = name;
+            }
+            let message = format!("{} cabinets from {file}", built.len());
+            Ok(json!({"cabinets": built, "file": file, "job": read["job"], "message": message}))
         }
         "edit" => {
             // The picked cabinet, built again where it stands with the dialog's fields, which
@@ -3724,6 +3787,17 @@ mod guest {
                 }
             }
             return Ok(serde_json::Value::Object(found));
+        }
+        // A room file, from the folder the user approved at install.
+        if command == "_read_file" {
+            let folder = args["folder"].as_str().unwrap_or_default();
+            let file = args["file"].as_str().unwrap_or_default();
+            let bytes = craft::plugin::files::read_file(folder, file).map_err(|e| {
+                format!("could not read {file}: {e:?}. It must be in the folder for room files, approved when the plugin is installed")
+            })?;
+            // a file saved on Windows may start with a byte order mark
+            let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+            return serde_json::from_slice(text).map_err(|e| format!("{file} is not JSON: {e}"));
         }
         // A job's step (`apply`): the operations panel's bar and name.
         if command == "_progress" {

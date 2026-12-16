@@ -1,0 +1,23 @@
+{
+  "format": "cabinet-room", "version": 1, "units": "in",
+  "job": {"number": "1234-A", "room": "Sample room"},
+  "defaults": {"thickness": 0.75, "shelves": 1},
+  "walls": [
+    {"name": "Left", "at": [0, 0], "angle": 90},
+    {"name": "Right", "at": [96, 80], "angle": -90}
+  ],
+  "runs": [
+    {"wall": "Left", "height": 84, "depth": 18, "toe_kick": 4, "top": "full", "cabinets": [
+      {"name": "Tall 1", "width": 36, "doors": 2, "shelves": 4},
+      {"name": "Tall 2", "width": 18, "doors": 1, "shelves": 4}
+    ]},
+    {"wall": "Right", "height": 34.5, "depth": 24, "toe_kick": 4, "cabinets": [
+      {"name": "Base 1", "width": 24, "drawers": 3},
+      {"gap": 30},
+      {"name": "Base 2", "width": 24, "doors": 2}
+    ]},
+    {"wall": "Right", "bottom": 54, "height": 30, "depth": 12, "top": "full", "cabinets": [
+      {"name": "Upper 1", "width": 24, "doors": 2}
+    ]}
+  ]
+}
