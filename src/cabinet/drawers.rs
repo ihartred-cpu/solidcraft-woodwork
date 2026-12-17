@@ -30,7 +30,7 @@ const HANDLE_EDGE: f64 = 40.0; // a handle at the top or bottom: from the front'
 /// whether it is a sled. The remembered stack, each its own height; else the one Drawers and
 /// Drawer front height give, all box drawers: alike, or the top one `drawer_height` and the rest
 /// sharing what is left, or beside doors all `drawer_height` (`Input::fronts`, in mm).
-fn stack(cabinet: &Cabinet) -> Vec<(String, f64, bool)> {
+pub(super) fn stack(cabinet: &Cabinet) -> Vec<(String, f64, bool)> {
     let Cabinet {
         eh,
         epl,
@@ -251,6 +251,15 @@ pub fn build(cabinet: &Cabinet) {
         ),
         _ => (format!("({eiw} - 2*HW_slide_t)"), "HW_slide_t".into()),
     };
+    // Behind a face frame the box passes between its stiles, which reach past the sides by what
+    // they are wider than a panel: as much narrower each side (slides on spacers or brackets).
+    let (box_w, gap_x) = match &cabinet.eff {
+        Some(fw) => (
+            format!("({box_w} - 2*({fw} - {et}))"),
+            format!("({gap_x} + {fw} - {et})"),
+        ),
+        None => (box_w, gap_x),
+    };
     let label = cabinet.input.slide.1;
     // On runners (dado or strip, no stop) the box runs to the back and stops against it (#257),
     // so a push lands on the back and not on the front: from where it starts (`eback`, a reveal
@@ -441,6 +450,19 @@ pub fn build(cabinet: &Cabinet) {
                     _ => under_strip,
                 }
             }
+            None => box_h,
+        };
+        // The top drawer's box clears a face frame's top rail, or its rail over the drawers
+        // under doors, by `BOX_CLEAR`; the rails between drawers it clears already (`input`).
+        let over = match (&cabinet.eff, &cabinet.erail) {
+            (Some(fw), Some(rail)) if !cabinet.input.drawers_top => {
+                Some(format!("{rail} + {et}/2 - {fw}/2"))
+            }
+            (Some(fw), _) => Some(format!("{eh} - {fw}")),
+            _ => None,
+        };
+        let box_h = match over.filter(|_| i + 1 == count) {
+            Some(rail) => format!("min({box_h}, {rail} - {} - ({bz}))", mm(BOX_CLEAR)),
             None => box_h,
         };
         // the sides, the back as high as them unless asked; the front stays full height

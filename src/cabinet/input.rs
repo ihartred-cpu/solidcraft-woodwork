@@ -11,6 +11,8 @@ use serde_json::Value;
 const MIN_SLIDE: f64 = 250.0;
 /// The lowest drawer box side or back, in mm: a slide's members are 45 mm high (#221).
 const MIN_BOX_SIDE: f64 = 50.0;
+/// A face frame's stiles and rails, 1 1/2 in: the usual width.
+pub const FACE_FRAME_W: f64 = 38.1;
 
 /// The checked input. Lengths are in mm.
 #[derive(Clone, Copy)]
@@ -105,6 +107,10 @@ pub struct Input<'a> {
     pub false_back: f64,
     /// Undermount slides (`slide_type` under_partial or under_full).
     pub under: bool,
+    /// A face frame (`face_frame` yes): solid wood stiles, rails and mullions on the carcass's
+    /// front edges, a panel thick, the overlay fronts in front of it. Its stiles' and rails'
+    /// width in mm; `None` without one.
+    pub face_frame: Option<f64>,
     /// Finger joints at the drawer boxes' corners (`drawer_joints`, #131).
     pub box_fingers: bool,
     /// The box's own front board is the drawer front (`drawer_front` integrated, #163).
@@ -1021,9 +1027,36 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
             || t >= super::drawers::BOTTOM_GROOVE + 3.0,
         "integrated drawer fronts must be at least 9 mm thick for the bottom's groove",
     )?;
+    let face_frame = match p.get("face_frame").and_then(Value::as_str).unwrap_or("no") {
+        "no" => None,
+        "yes" => Some(size("face_frame_width", FACE_FRAME_W)?),
+        _ => return Err("face_frame must be yes or no".into()),
+    };
+    if let Some(fw) = face_frame {
+        check(
+            !inset,
+            "a face frame takes overlay fronts: set Fronts to Overlay",
+        )?;
+        check(
+            !matches!(kind_of, "wood" | "strips") || drawers == 0.0,
+            "a face frame needs drawers on metal slides: dado and strip runners run in the sides, behind the frame's stiles",
+        )?;
+        // at least the sides' edges; a rail between two drawers stays clear of both boxes
+        // (each a panel and `BOX_CLEAR` inside its front)
+        let most = 2.0 * (t + BOX_CLEAR);
+        check(
+            (t..=most).contains(&fw),
+            &format!("the face frame must be {t} to {most} mm wide: as wide as the panels at least, and narrow enough to pass between the drawer boxes"),
+        )?;
+        check(
+            fw <= (w / 2.0 - g).min(h / 3.0),
+            "the cabinet is too small for its face frame: a narrower frame, or a bigger cabinet",
+        )?;
+    }
     Ok(Input {
         rails,
         bottom_rails,
+        face_frame,
         w,
         h,
         d,

@@ -18,7 +18,7 @@ pub const SPEC: u32 = STEPS.len() as u32;
 /// user may have changed them, not from what was remembered.
 /// `wall_rail` is here so that `Kit` knows the cabinet has it (see `cabinet::build`).
 /// The finger width is read as its mode: 0 is as wide as the boards are thick (#333).
-const SIZES: [&str; 37] = [
+const SIZES: [&str; 38] = [
     "width",
     "height",
     "depth",
@@ -61,13 +61,16 @@ const SIZES: [&str; 37] = [
     "panel_thickness",
     // a grip edge's gap (#230)
     "grip_gap",
+    // a face frame's stiles and rails (`cabinet::face_frame`)
+    "face_frame_width",
 ];
 
 /// The Edit fields only a box cabinet takes, and only a corner cabinet: the dialog hook hides
 /// them for the other kind and a run leaves them out. Shrink them as the two kinds catch up.
 /// Edit has only what is per cabinet; what is design-wide (joinery, hardware, thickness,
 /// reveal, the plinth's height and set-back) is Woodwork settings' and Apply settings'.
-const BOX_ONLY: [&str; 12] = [
+const BOX_ONLY: [&str; 13] = [
+    "face_frame",
     "top",
     "bottom",
     "sizing",
@@ -108,8 +111,9 @@ const CABINETS: [&str; 15] = [
 /// its own fields).
 /// Size by and the drawer inside sizes are both's: Edit shows a drawer-sized cabinet by them,
 /// and Width and Depth show or hide by Size by in either mode.
-pub const NEW_ONLY: [&str; 8] = [
+pub const NEW_ONLY: [&str; 9] = [
     "corner",
+    "face_frame_width",
     "boards",
     "units",
     "thickness",
@@ -161,6 +165,7 @@ pub fn shown(entry: &str, params: &Value) -> Map<String, Value> {
     let mut shown = Map::new();
     let corner = entry == "corner";
     let choices = [
+        "face_frame",
         "door_hinge",
         "drawers_at",
         "fronts",
@@ -369,6 +374,7 @@ fn assumed(key: &str) -> Option<Value> {
         "doors" | "drawers" | "dividers" | "drawer_height" => json!(0),
         "shelves" => json!(1),
         "fronts" => json!("overlay"),
+        "face_frame" => json!("no"),
         "front_style" => json!("flat"),
         "handle_position" => json!("auto"),
         "back" => json!("groove"),

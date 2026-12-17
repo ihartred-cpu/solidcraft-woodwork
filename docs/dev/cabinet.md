@@ -783,3 +783,17 @@ place, ground), so a builder only returns its commands and `Kit`'s summary.
   `base::bolts`). A cabinet made before the list holds `panels` instead: `edit::extras`
   reads it as `panel` extras and the next panel, bolts or rebuild writes `extras`. The tool
   station cut and the frame screws stay out: Worktop and Base remake them.
+
+- **Face frame** (`face_frame` yes, `face_frame_width`; `cabinet/face_frame.rs`): box cabinets,
+  overlay only. `Input::face_frame` is the width in mm (a panel to `2*(t + BOX_CLEAR)`, so a
+  rail centred on a gap between drawers clears both boxes, each `t + BOX_CLEAR` inside its
+  front); the parameter `<Prefix>_face_frame_width` (`edit::SIZES`, so Edit keeps it; the field
+  is `edit::NEW_ONLY`). The frame is `et` thick at y in `[-et, 0]`, and `efront`/`eback` are an
+  `et` further forward. Stiles full height from `max(0, epl + et - fw)` to `eh`; rails between
+  them; a rail at the middle of each gap between drawers (`drawers::stack`, bottom up from
+  `edraw`) and at the carcass rail's middle (`erail + et/2`); a mullion at the middle of each door
+  gap, between the rails round the doors. `drawers::build` narrows the box by `2*(fw - et)` and
+  caps the top box `BOX_CLEAR` under the rail over it. Pocket screws: `Joinery::count`, 4 per
+  rail or mullion. The bodies take `material::HARDWOOD` (`lib.rs`, after the board material;
+  `fittings::is_face_frame`), which the cut list buys by length (`material::is_timber`).
+  ponytail: hinge plates and slides keep their holes in the sides.

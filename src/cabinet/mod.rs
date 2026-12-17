@@ -8,6 +8,7 @@
 
 mod doors;
 mod drawers;
+mod face_frame;
 mod input;
 
 use crate::fittings::{
@@ -53,6 +54,8 @@ struct Cabinet<'a> {
     eframe: Option<[String; 2]>,
     /// A grip edge's gap, the parameter `<Prefix>_grip_gap` (#230).
     egap: Option<String>,
+    /// A face frame's stile and rail width, the parameter `<Prefix>_face_frame_width`.
+    eff: Option<String>,
     ein: String,
     efront: String,
     eback: String,
@@ -478,9 +481,17 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
     let egrooves = (input.grooves).map(|g| fittings::groove_sizes(&kit, &g));
     let eframe = (input.frame).map(|f| fittings::frame_sizes(&kit, f));
     let egap = (input.grip_gap).map(|g| kit.parameter("grip_gap", g, "grip edge gap"));
-    let (ein, efront, eback) = match input.inset {
-        true => (et.clone(), mm(0.0), et.clone()),
-        false => (mm(0.0), format!("-{er} - {et}"), format!("-{er}")),
+    let eff = (input.face_frame)
+        .map(|fw| parameter("face_frame_width", fw, "face frame stile and rail width"));
+    // overlay fronts stand a reveal before the carcass, or before its face frame (a panel thick)
+    let (ein, efront, eback) = match (input.inset, &eff) {
+        (true, _) => (et.clone(), mm(0.0), et.clone()),
+        (false, None) => (mm(0.0), format!("-{er} - {et}"), format!("-{er}")),
+        (false, Some(_)) => (
+            mm(0.0),
+            format!("-{et} - {er} - {et}"),
+            format!("-{et} - {er}"),
+        ),
     };
     // behind inset fronts or a front board, a panel back
     let ein = if inside.front { et.clone() } else { ein };
@@ -552,6 +563,7 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
         egrooves,
         eframe,
         egap,
+        eff,
         ein,
         efront,
         eback,
@@ -564,6 +576,7 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
     let pins = cabinet.carcass(); // holes, run after the panels exist
     doors::build(&cabinet);
     drawers::build(&cabinet);
+    face_frame::build(&cabinet);
     // the joints before the pin rows: a cut into a board full of pin holes is slow
     let mut drill = cabinet.joinery.finish();
     drill.extend(pins);
