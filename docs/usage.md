@@ -76,6 +76,7 @@ component can hold its cabinets.
 | **Drawer box thickness**, **Drawer bottom thickness** (Woodwork settings) | The drawer boxes' sides, front and back (12 mm by default, 10 to 25) and their bottoms between the sides (6 mm, 3 to 19). The bottom sits in a groove in the sides, the box front (or an integrated front) and the back, 6 mm deep and 10 mm up from their lower edge, so it is 12 mm wider and deeper than the space between them; the cut list gives it so. On undermount slides the groove is at their 13 mm; on dado or strip runners the bottom carries the box and has no groove. The box keeps its outside size; the front, back and bottom get smaller. The parameters `Name_drawer_thickness` and `Name_drawer_bottom`: change them in Parameters for one cabinet, and Edit keeps them. |
 | **Drawer side height**, **Drawer back height** (Woodwork settings) | Lower drawer box sides and back: 0 (the default) keeps the sides as tall as the box and the back as tall as the sides; otherwise their height, at least 50 mm (a slide is 45 mm high). The back may be lower or taller than the sides, so low sides can have a tall back. More than a drawer's box is that box's height, for the sides and the back alike. They stand on the box's bottom edge, the slide's screw holes in the middle of the side; the box's front, or an integrated front, stays full height. A finger-jointed box takes it too: the back's corner fingers are laid out over the height it shares with the sides, and the taller board stands whole above the other. The parameters `Name_drawer_side_height` and `Name_drawer_back_height`: change them in Parameters for one cabinet; the sides never grow past the box. ![Lower drawer sides and an even lower back, the box's front full height.](images/drawer-heights.png) ![Low finger-jointed sides and a back taller than them.](images/drawer-back-taller.png) |
 | **Fronts** (Woodwork settings) | Overlay or inset. See [Fronts: overlay or inset](#fronts-overlay-or-inset). |
+| **Face frame**, **Face frame width** | Box cabinets: Yes puts a solid wood face frame on the carcass's front edges, with overlay fronts in front of it. Face frame width is its stiles' and rails' width (1 1/2 in by default). See [Face frame](#face-frame). |
 | **Reveal** | The gap around and between the fronts, 0.5 to 6 mm (2 by default), always in mm, also on an inch cabinet. Overlay: also how far the fronts stop short of the carcass's outside edges. Inset: the gap all round inside the opening. On a cabinet with doors or drawers it is the design parameter `Name_reveal`: change it in Parameters and the fronts follow. |
 | **Drawer handles**, **Door handles** (Woodwork settings: Drawers and Doors; and Edit for one cabinet) | Each picks freely what the drawer fronts, or the doors (a corner cabinet's too), get; Bottom tab is for drawers only. Drills the doors and drawer fronts for a knob (one 5 mm hole) or a pull (two, 128 mm apart). Or no handle at all, the front is the grip: **Grip edge** bevels the back of the grip edge at 45 degrees (the panel thickness less 6 mm along both faces, 12 mm on an 18 mm front), so fingers reach behind the front; **Finger groove** routes a rounded groove 20 mm high and 10 mm deep along the front face, its middle 25 mm from the grip edge. Both run the front's whole width and follow a resize. They go on the edge Handle position gives: a drawer front's top (Top or Auto) or bottom (Bottom), a door's top or bottom (Auto: the top on a floor unit, the bottom on a wall unit); on a corner cabinet's folding pair on the door that folds. A grip edge's front stops **Grip gap** (Woodwork settings, 20 mm by default, 5 to 50; the parameter `Name_grip_gap`) short of its grip edge, the bevel on the new edge, so a finger fits in the gap and behind the bevel; a drawer's box is that much lower too. A grip edge with Handle position Middle is refused (a finger groove there goes on the top edge). **Bottom tab** (drawers only) makes each drawer's bottom panel the pull, and the cabinet's fronts inset whatever **Fronts** says: the bottom is the drawer's lowest part, at the front's lower edge, as wide as the front so their edges line up (out under the slides, below their mounting; a very low front with a thick bottom keeps it as wide as the box, clear of the slides), and the front and the box stand on it, so the front can be glued and nailed onto it. The front is shorter by the bottom's thickness, so front and bottom together keep the front's height and the reveal. The bottom runs on past the front's face by 12 mm, **Tab width** wide there (Woodwork settings, Drawer settings: 120 mm by default, never wider than the box), its two front corners rounded, with a shallow cove along its underside (a 6 mm radius, 3 mm deep, or half a thinner bottom) for a finger to hook from below; no notch in the front, no groove. (An overlay front's lower edge laps the carcass bottom, where the bottom cannot go: hence inset.) It works with a separate or an integrated front, on side-mount slides or dado runners; undermount slides, strip runners and drawers over doors are refused with it. The tab is as thick as **Drawer bottom thickness**: 12 mm or more takes the pull well. The cut list gives the bottom with its tab, that much longer. No handles go in the cut list's hardware. |
 | **Handle position** (Woodwork settings) | Near the top, in the middle or near the bottom of a door. On Auto: near the top on a floor unit, near the bottom on a wall unit. On a drawer front the handle lies across: in the middle on Auto, or 40 mm from the front's top or bottom edge. With a grip edge or finger groove: the door's top edge (Top, Middle, or Auto on a floor unit) or its bottom edge (Bottom, or Auto on a wall unit). |
@@ -160,6 +161,34 @@ Yes (the default): the plinth set in Woodwork settings, its height (100 mm unles
 *Fronts: overlay (left) cover the carcass edges, inset (right) sit inside it.*
 
 Overlay: the doors and drawer fronts cover the carcass edges. Inset: they sit inside the opening between the panels, their faces flush with the carcass front; the shelves, dividers and drawer boxes stand back behind them. Inset doors in a cabinet with one door per compartment each fill their own compartment.
+
+### Face frame
+
+**Face frame** Yes (box cabinets) puts a solid wood frame on the carcass's front edges, a panel
+thick, and moves the overlay fronts forward by as much, so they cover the frame with the reveal
+between them and it:
+
+- **Face frame stile L** and **R**: the full height, flush with the sides' outer faces;
+- **Face frame top rail**: between the stiles, flush with the top;
+- **Face frame bottom rail**: between the stiles, its top flush with the bottom board's (never
+  below the floor);
+- **Face frame rail 1, 2, ...**: one behind each gap between two drawer fronts, and one behind
+  the gap between the drawers and the doors;
+- **Face frame mullion 1, 2, ...**: one behind each gap between two doors, from rail to rail.
+
+The stiles and rails are **Face frame width** wide (1 1/2 in, 38.1 mm, by default; at least a
+panel and at most twice a panel and 16 mm, so a rail between two drawers stays clear of both
+boxes): the parameter `Name_face_frame_width`. The drawer boxes are narrower by what the stiles
+reach past the sides, so they pass between them, and the top drawer's box stays 8 mm under the
+top rail. The parts are **Hardwood timber**: the cut list buys them by length per section, as a
+base's timber frame, and lays none of them out on the sheets; Material on the whole cabinet
+leaves them hardwood (pick them to change them). The cut list counts two pocket screws in each
+end of every rail and mullion.
+
+Overlay fronts only; drawers on metal slides only (dado and strip runners run in the sides,
+behind the stiles). Good to know: the hinge plates' and the slides' screw holes stay in the
+sides, so a face frame cabinet needs face frame hinge plates and rear slide brackets or spacers,
+which are not in the cut list's hardware.
 
 ### Doors and drawers move
 

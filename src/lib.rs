@@ -285,9 +285,14 @@ fn component(
             .filter_map(|b| b.as_str())
             .map(String::from)
             .partition(|b| fittings::is_glass(b));
+        let (frame, bodies): (Vec<String>, Vec<String>) =
+            bodies.into_iter().partition(|b| fittings::is_face_frame(b));
         material::assign(run, board, &bodies)?;
         if !glass.is_empty() {
             material::assign(run, "Glass", &glass)?;
+        }
+        if !frame.is_empty() {
+            material::assign(run, material::HARDWOOD.0, &frame)?;
         }
     }
     // Back to where the user was working.
@@ -2343,10 +2348,11 @@ fn entries(entry: &str, params: &Value, stored: &Value, run: Run) -> Result<Valu
                 },
                 _ => return Err("scope must be cabinet or parts".into()),
             };
-            // a glass door's pane stays glass
+            // a glass door's pane stays glass, and a whole cabinet's face frame timber
+            let whole = params["scope"].as_str().unwrap_or("cabinet") == "cabinet";
             let bodies: Vec<String> = bodies
                 .into_iter()
-                .filter(|b| !fittings::is_glass(b))
+                .filter(|b| !fittings::is_glass(b) && !(whole && fittings::is_face_frame(b)))
                 .collect();
             if bodies.is_empty() {
                 return Err(

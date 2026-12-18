@@ -25,6 +25,14 @@ const GLASS_OPACITY: f64 = 0.3;
 /// section, not on sheets, and See-through boards leaves it alone.
 pub const TIMBER: (&str, f64, (&str, &str)) = ("Softwood timber", 0.5, ("color", "#d8b47a"));
 
+/// Solid hardwood (a cabinet's face frame): timber as `TIMBER`, bought by length per section.
+pub const HARDWOOD: (&str, f64, (&str, &str)) = ("Hardwood timber", 0.7, ("color", "#c49a6c"));
+
+/// Whether a material is solid timber, bought by length per section and not laid out on sheets.
+pub fn is_timber(material: &str) -> bool {
+    material == TIMBER.0 || material == HARDWOOD.0
+}
+
 /// The materials of `BOARDS` that come in sheets: a worktop in one is laid out on sheets in the
 /// cut list and split to fit one (#295); in any other (oak) it is worktop stock, bought to length.
 pub const SHEETS: [&str; 3] = ["Birch plywood", "MDF", "White melamine"];
@@ -45,7 +53,7 @@ pub fn opacity(stored: &Value) -> f64 {
 }
 
 pub fn assign(run: Run, material: &str, bodies: &[String]) -> Result<(), String> {
-    let (name, density, look) = (BOARDS.iter().chain([&GLASS, &TIMBER]))
+    let (name, density, look) = (BOARDS.iter().chain([&GLASS, &TIMBER, &HARDWOOD]))
         .find(|board| board.0 == material)
         .ok_or(format!("unknown material `{material}`"))?;
     let list = run("material.list", json!({}))?;
@@ -59,7 +67,7 @@ pub fn assign(run: Run, material: &str, bodies: &[String]) -> Result<(), String>
         // made see-through when the boards already made are
         let opacity = match *name {
             n if n == GLASS.0 => GLASS_OPACITY,
-            n if n == TIMBER.0 => 1.0,
+            n if is_timber(n) => 1.0,
             _ => opacity(&run("storage.get", json!({}))?),
         };
         if opacity < 1.0 {

@@ -865,6 +865,12 @@ impl<'a> Joinery<'a> {
         ));
     }
 
+    /// Counts `count` more of `item` (one of `COUNTS`) for fasteners that are not modelled, such
+    /// as a face frame's pocket screws: an expression, added to the item's parameter.
+    pub fn count(&self, item: &'static str, count: String) {
+        self.counts.borrow_mut().push((item, count));
+    }
+
     /// The parameters that count the fasteners (made, changed, or 0 when no longer used),
     /// pushed to `Kit`, and the cuts, to run after every board is there.
     pub fn finish(&self) -> Commands {

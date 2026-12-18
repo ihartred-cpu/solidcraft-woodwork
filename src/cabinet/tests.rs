@@ -4629,3 +4629,115 @@ fn a_runner_pitch_keeps_its_rules_without_drawers_and_in_inches() {
     let (_, summary) = build(&p).unwrap();
     assert_eq!(summary["drawer_stack"][0]["front"], 278.0);
 }
+
+#[test]
+fn a_face_frame_stands_before_the_carcass_with_the_fronts_before_it() {
+    let p = json!({"doors": 2, "face_frame": "yes", "plinth": 100});
+    let (commands, summary) = build(&p).unwrap();
+    assert_eq!(
+        named(&commands, "Cabinet_face_frame_width")["expression"],
+        "38.1 mm"
+    );
+    let stile = named(&commands, "Cabinet Face frame stile L");
+    assert_eq!(stile["length"], "Cabinet_face_frame_width");
+    assert_eq!(stile["width"], "Cabinet_thickness");
+    assert_eq!(stile["corner"][1], "-Cabinet_thickness - Cabinet_depth/2");
+    // the bottom rail's top flush with the bottom board's, never below the floor
+    assert_eq!(
+        named(&commands, "Cabinet Face frame bottom rail")["corner"][2],
+        "max(0 mm, Cabinet_plinth + Cabinet_thickness - Cabinet_face_frame_width)"
+    );
+    assert_eq!(
+        named(&commands, "Cabinet Face frame top rail")["length"],
+        "(Cabinet_width - 2*Cabinet_face_frame_width)"
+    );
+    // a mullion behind the gap between the two doors
+    let mullion = named(&commands, "Cabinet Face frame mullion 1");
+    assert!(mullion["corner"][0]
+        .as_str()
+        .unwrap()
+        .contains("Cabinet_face_frame_width/2"));
+    assert!(!has(&commands, "Cabinet Face frame mullion 2"));
+    // the doors a frame further forward
+    assert_eq!(
+        named(&commands, "Cabinet Door L")["corner"][1],
+        "-Cabinet_thickness - Cabinet_reveal - Cabinet_thickness - Cabinet_depth/2"
+    );
+    // two pocket screws in each end of the two rails and the mullion
+    assert_eq!(
+        named(&commands, "Cabinet_pocket_screws")["expression"],
+        "12"
+    );
+    let bodies = summary["bodies"].as_array().unwrap();
+    assert_eq!(
+        bodies
+            .iter()
+            .filter(|b| crate::fittings::is_face_frame(b.as_str().unwrap()))
+            .count(),
+        5
+    );
+    // none without it
+    let (commands, _) = build(&json!({"doors": 2})).unwrap();
+    assert!(commands
+        .iter()
+        .all(|c| !c.1["name"].as_str().unwrap_or("").contains("Face frame")));
+}
+
+#[test]
+fn a_face_frame_has_a_rail_between_drawers_and_narrower_boxes() {
+    let p = json!({"drawers": 3, "face_frame": "yes"});
+    let (commands, _) = build(&p).unwrap();
+    assert!(has(&commands, "Cabinet Face frame rail 1"));
+    assert!(has(&commands, "Cabinet Face frame rail 2"));
+    assert!(!has(&commands, "Cabinet Face frame rail 3"));
+    assert!(!has(&commands, "Cabinet Face frame mullion 1"));
+    // the box passes between the stiles
+    let side = named(&commands, "Cabinet Drawer 1 Left");
+    assert!(side["corner"][0]
+        .as_str()
+        .unwrap()
+        .contains("Cabinet_face_frame_width - Cabinet_thickness"));
+    // the top box clears the top rail
+    let top = named(&commands, "Cabinet Drawer 3 Left");
+    assert!(top["height"]
+        .as_str()
+        .unwrap()
+        .contains("Cabinet_height - Cabinet_face_frame_width - 8 mm"));
+    // with doors: a rail over the drawers too, where the carcass has its own
+    let p = json!({"drawers": 1, "doors": 2, "face_frame": "yes"});
+    let (commands, _) = build(&p).unwrap();
+    assert!(has(&commands, "Cabinet Face frame rail 1"));
+    assert!(has(&commands, "Cabinet Face frame mullion 1"));
+}
+
+#[test]
+fn a_face_frame_is_refused_where_it_cannot_go() {
+    let refused = |p: Value, says: &str| {
+        let e = build(&p).err().unwrap_or_default();
+        assert!(e.contains(says), "{e}");
+    };
+    refused(
+        json!({"doors": 1, "face_frame": "yes", "fronts": "inset"}),
+        "overlay",
+    );
+    refused(
+        json!({"drawers": 2, "face_frame": "yes", "slide_type": "wood"}),
+        "metal slides",
+    );
+    refused(
+        json!({"doors": 1, "face_frame": "yes", "face_frame_width": 10}),
+        "wide",
+    );
+    refused(
+        json!({"doors": 1, "face_frame": "yes", "face_frame_width": 60}),
+        "wide",
+    );
+    refused(json!({"face_frame": "maybe"}), "yes or no");
+    // inches: 1 1/2 in on 3/4 in boards
+    let p = json!({"units": "in", "doors": 1, "thickness": 0.75, "face_frame": "yes", "face_frame_width": 1.5});
+    let (commands, _) = build(&p).unwrap();
+    assert_eq!(
+        named(&commands, "Cabinet_face_frame_width")["expression"],
+        "1.5 in"
+    );
+}

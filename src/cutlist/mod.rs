@@ -1005,7 +1005,7 @@ pub fn cutlist(
     let mut pieces: BTreeMap<(String, i64), Vec<Laid>> = BTreeMap::new(); // to lay out, the same
     let mut worktops = Vec::new();
     let mut timber = Vec::new();
-    let mut metres: BTreeMap<(i64, i64), f64> = BTreeMap::new(); // timber per section, in tenths of a mm
+    let mut metres: BTreeMap<(String, i64, i64), f64> = BTreeMap::new(); // timber per material and section, in tenths of a mm
     let mut stock_pieces: BTreeMap<(String, i64), Vec<f64>> = BTreeMap::new(); // worktop lengths, mm
     let stock_depth = params["_stock_depth"].as_f64().unwrap_or(610.0);
     for ((t, l, w, material, le, we, notch), names) in &rows {
@@ -1028,7 +1028,7 @@ pub fn cutlist(
             // material is laid out on the sheets like a board (#295).
             let sheet = crate::material::SHEETS.contains(&material.as_str());
             let bought = match worktop(name) {
-                _ if material == crate::material::TIMBER.0 => Some(&mut timber),
+                _ if crate::material::is_timber(material) => Some(&mut timber),
                 true if !sheet => Some(&mut worktops),
                 _ => None,
             };
@@ -1039,8 +1039,8 @@ pub fn cutlist(
                 // section, so it stays out of the running metres
                 if crate::base::is_block(name) {
                     piece["note"] = json!("caster block");
-                } else if material == crate::material::TIMBER.0 {
-                    *metres.entry((*t, *w)).or_insert(0.0) += mm(*l) / 1000.0;
+                } else if crate::material::is_timber(material) {
+                    *metres.entry((material.clone(), *t, *w)).or_insert(0.0) += mm(*l) / 1000.0;
                 } else {
                     // a wing too; along the stock's length whichever side can lie that way
                     stock_pieces
@@ -1169,8 +1169,8 @@ pub fn cutlist(
     }
     // Timber to buy: the metres of each section, as a timber yard sells it.
     let lengths: Vec<Value> = (metres.iter())
-        .map(|((t, w), m)| {
-            json!({"material": crate::material::TIMBER.0, "section": format!("{} x {} mm", mm(*t), mm(*w)),
+        .map(|((material, t, w), m)| {
+            json!({"material": material, "section": format!("{} x {} mm", mm(*t), mm(*w)),
                    "thickness_mm": mm(*t), "width_mm": mm(*w), "metres": round(*m)})
         })
         .collect();

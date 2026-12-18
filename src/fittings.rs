@@ -629,6 +629,12 @@ pub fn is_glass(body: &str) -> bool {
     body.ends_with(" glass")
 }
 
+/// Whether a body is part of a cabinet's face frame (`<cabinet> Face frame ...`): solid wood,
+/// `material::HARDWOOD`, whatever the boards are.
+pub fn is_face_frame(body: &str) -> bool {
+    body.contains(" Face frame ")
+}
+
 /// How deep the panel sits in the frame's groove, each side.
 pub const PANEL_GROOVE: f64 = 8.0;
 

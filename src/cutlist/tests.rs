@@ -833,6 +833,21 @@ fn sheets_from_cutting_layouts() {
         json!([{"material": "Softwood timber", "section": "45 x 70 mm", "thickness_mm": 45.0,
                 "width_mm": 70.0, "metres": 2.87}])
     );
+    // a face frame's hardwood too, its own material's metres
+    let frame = json!({"bodies": [
+        body("Base Face frame stile L", "Hardwood timber", [38.1, 19.05, 776.3]),
+        body("Base Face frame top rail", "Hardwood timber", [533.4, 19.05, 38.1]),
+        body("Base Side L", "Birch plywood", [19.05, 600.0, 776.3]),
+    ]});
+    let wood = cutlist(&frame, &BTreeMap::new(), false, &json!({})).unwrap();
+    assert_eq!(wood["timber"].as_array().unwrap().len(), 2);
+    assert_eq!(wood["timber_metres"][0]["material"], "Hardwood timber");
+    assert_eq!(wood["timber_metres"][0]["section"], "19.1 x 38.1 mm");
+    assert_eq!(
+        wood["sheets"].as_array().unwrap().len(),
+        1,
+        "the side alone"
+    );
     let block = (list["timber"].as_array().unwrap().iter())
         .find(|p| p["part"] == "Base Block 1")
         .unwrap();
