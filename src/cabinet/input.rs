@@ -254,12 +254,19 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         _ => return Err("bottom must be full or rails".into()),
     } && drawers > 0.0
         && doors == 0.0;
-    // No dividers beside drawers: the dialogs hide Dividers then, and a value still sent is
-    // not used.
-    let dividers = match drawers > 0.0 {
+    // No dividers beside drawers and doors: the dialogs hide Dividers then, and a value still
+    // sent is not used. A cabinet of drawers takes them (#459): its drawers side by side, the
+    // same stack in each compartment.
+    let dividers = match drawers > 0.0 && doors > 0.0 {
         true => 0.0,
         false => num(p, "dividers", 0.0)?,
     };
+    // ponytail: a divider stands on the bottom board; bottom rails would leave it nothing to
+    // stand on at its middle.
+    check(
+        !(bottom_rails && dividers > 0.0),
+        "side-by-side drawers need a bottom board for the dividers: set Bottom to Full",
+    )?;
     let box_t = [size("drawer_thickness", 12.0)?, size("drawer_bottom", 6.0)?];
     // The box's sides and back, lower than the box when asked (#221): 0 is the full height,
     // and the back's 0 the sides'.
@@ -697,7 +704,7 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         )?;
     }
     check(
-        drawers == 0.0 || inner_w - 2.0 * SLIDE >= 100.0,
+        drawers == 0.0 || cell_w - 2.0 * SLIDE >= 100.0,
         "too narrow for drawers",
     )?;
     // the slides' screw holes stop 3 mm short of the outside (`hardware::screw_depth`)
@@ -953,6 +960,16 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
     // no slides, no stop.
     let grooved = kind_of == "wood";
     let wood = grooved || strips;
+    // ponytail: side by side the runners would need grooves or strips on the dividers too,
+    // which are not made: metal slides only.
+    check(
+        dividers == 0.0 || drawers == 0.0 || !wood,
+        "side-by-side drawers need metal slides: set Slide type in Woodwork settings, Drawers",
+    )?;
+    check(
+        dividers == 0.0 || drawers == 0.0 || p["sizing"] != "drawer",
+        "side-by-side drawers are sized from the outside: set Size by to Outside",
+    )?;
     let runner = [size("runner_depth", 6.0)?, size("runner_play", 1.0)?];
     check(
         !grooved || (drawers == 0.0 && slots == 0) || ((3.0..=t - 6.0).contains(&runner[0]) && (0.0..runner[0]).contains(&runner[1])),
@@ -1105,10 +1122,10 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         // the box's sides are at the cabinet's sides, the strips under its bottom.
         // ponytail: the dado runners' grooves still run out at the front (#261, open): the
         // design that closes them gives the dado its own box width, and this arm with it.
-        (_, true, _) | (true, _, _) => inner_w - 2.0 * play,
-        (_, _, true) if box_system => inner_w - 2.0 * crate::hardware::BOX_SYSTEM_GAP,
-        (_, _, true) => inner_w - 42.0 + 2.0 * box_t[0],
-        _ => inner_w - 2.0 * SLIDE,
+        (_, true, _) | (true, _, _) => cell_w - 2.0 * play,
+        (_, _, true) if box_system => cell_w - 2.0 * crate::hardware::BOX_SYSTEM_GAP,
+        (_, _, true) => cell_w - 42.0 + 2.0 * box_t[0],
+        _ => cell_w - 2.0 * SLIDE,
     };
     check(
         !(integrated && drawers > 0.0 && handles == "pull") || box_w >= 150.0,
@@ -1140,6 +1157,11 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
     check(
         face_frame.is_none() || rollouts == 0.0,
         "rollouts are not made behind a face frame yet: set Face frame to No, or Rollouts to 0",
+    )?;
+    // ponytail: side by side behind a face frame each divider needs a mullion, not made yet.
+    check(
+        face_frame.is_none() || drawers == 0.0 || dividers == 0.0,
+        "side-by-side drawers are not made behind a face frame yet: set Face frame to No, or Dividers to 0",
     )?;
     if let Some(fw) = face_frame {
         check(

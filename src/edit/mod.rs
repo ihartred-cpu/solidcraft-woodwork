@@ -882,7 +882,7 @@ fn stack(
     let name = params["name"].as_str().unwrap_or_default().to_string();
     let picked: Option<usize> = (op["pick"].as_str())
         .and_then(|b| b.strip_prefix(&format!("{name} Drawer ")))
-        .and_then(|rest| rest.split(' ').next()?.parse().ok());
+        .and_then(|rest| rest.split([' ', '.']).next()?.parse().ok());
     let now = crate::cabinet::drawers_of(before)?;
     let (pitch, reveal) = (now.pitch, now.reveal);
     let mut stack = match params.get("drawer_stack").and_then(Value::as_array) {

@@ -710,6 +710,18 @@ place, ground), so a builder only returns its commands and `Kit`'s summary.
   Steel gives it `_wall_rail` and `_wall_rail_return` (`edit::SIZES` has both); the cut list reads
   either.
 
+## Side-by-side drawers (#459)
+
+A cabinet of drawers (doors 0) reads `dividers` (`input`; beside doors they stay 0). The
+dividers are the carcass's, full height, joined by `INNER`. `drawers::build` loops each stack row
+over the compartments (`cells`): `Drawer <row>.<column>` (one column keeps `Drawer <row>`, so old
+cabinets build the same expressions), the box in `ecell` from `cell_x`, the slides' holes and
+cabinet members on the compartment's boards (`Side L`, `Divider k`, `Side R`). Overlay fronts
+divide the width as the doors do; inset ones fill their compartment. The Drawers hook and the
+`_drawer` merge read the row from `Drawer <row>.<column>` (`split([' ', '.'])`). Refused: wood
+and strip runners (no grooves or strips on the dividers), bottom rails, and `sizing: drawer`.
+The stack and its fitting are per row, unchanged.
+
 ## Rules moved from CLAUDE.md: hinges, links, remembered values
 
 - **A hinge follows the parameters.** `Kit::hinge` makes the hinge line twice, as a

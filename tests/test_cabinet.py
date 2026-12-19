@@ -322,11 +322,12 @@ def test_wall_mount_edit(approval):
 
 
 def test_fields_that_cannot_combine_are_hidden_and_not_used(approval):
-    # Drawers take no dividers: with drawers the dialog hides Dividers, and the app leaves a
-    # hidden field out of the run, so A has drawers and no divider. B is matched to A: its
+    # Drawers beside doors take no dividers: the dialog hides Dividers then (a cabinet of
+    # drawers takes them, #459), and the app leaves a hidden field out of the run, so A has
+    # drawers and doors and no divider. B is matched to A: its
     # height, depth, thickness and plinth come from A and are hidden, and so is Sizing (by the
     # drawers' inside), which a matched cabinet cannot take: it is sized from its width.
-    results = cli([plugin(approval, "cabinet", {"name": "A", "drawers": 2, "dividers": 1, "height": 800}),
+    results = cli([plugin(approval, "cabinet", {"name": "A", "drawers": 2, "doors": 2, "dividers": 1, "height": 800}),
                    select("A Side R"),
                    plugin(approval, "cabinet", {"name": "B", "drawers": 1, "sizing": "drawer", "height": 500,
                                                 "match": "selected", "place": "right"}),

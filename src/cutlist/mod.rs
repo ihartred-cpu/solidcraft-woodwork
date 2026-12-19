@@ -690,7 +690,11 @@ pub fn bought(design: &Value) -> Vec<(String, String)> {
             let (hole, label) = name
                 .strip_suffix(end.as_str())?
                 .split_once(" Right slide 1 (")?;
-            let (cabinet, drawer) = hole.rsplit_once(" Side R ")?;
+            // on Side R, or side by side (#459) on the divider at its right
+            let (cabinet, drawer) = hole.rsplit_once(" Side R ").or_else(|| {
+                let (cabinet, rest) = hole.rsplit_once(" Divider ")?;
+                Some((cabinet, rest.split_once(' ')?.1))
+            })?;
             let kind = label.split_once(", ").map_or(label, |(_, kind)| kind);
             Some((format!("{cabinet} {drawer}"), kind.to_string()))
         })
