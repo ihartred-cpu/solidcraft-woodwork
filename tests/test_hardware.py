@@ -496,6 +496,32 @@ def test_bought_and_box_system_drawers(approval):
     assert hardware.get("Drawer slide, metal box system, 500 mm, pair") == 2, hardware
 
 
+def test_rollouts_behind_a_door(approval):
+    # Two rollouts behind a door hinged on the left: a blocking strip on that side, the boxes
+    # clear of it by Blum's 21 mm less a board, the lowest on its runners' feet over the bottom;
+    # each side drilled for both runners (37, 69, 261 mm), the shelf over the trays; the cut
+    # list counts the runners and cuts the boxes and the blocking.
+    results = designed(approval, NONE, [
+        plugin(approval, "cabinet", {"doors": 1, "rollouts": 2, "shelves": 1}), MEASURE,
+        plugin(approval, "cutlist")])
+    box = boxes(results[1])
+    block = box["Cabinet Rollout 1 Blocking L"]
+    assert round(block[3] - block[0], 3) == 25 and "Cabinet Rollout 1 Blocking R" not in box, sorted(box)
+    left, right = box["Cabinet Rollout 1 Left"], box["Cabinet Rollout 1 Right"]
+    assert round(left[0] - block[3], 3) == 21 - (left[3] - left[0]), (left, block)
+    assert round(box["Cabinet Side R"][0] - right[3], 3) == 21 - (right[3] - right[0]), right
+    assert round(left[2] - box["Cabinet Bottom"][5], 3) == 14, left
+    assert round(left[5] - left[2], 3) == 100, left
+    assert box["Cabinet Shelf 1"][2] > box["Cabinet Rollout 2 Left"][5], box["Cabinet Shelf 1"]
+    side = next(b for b in results[1]["bodies"] if b["name"] == "Cabinet Side R")
+    assert side["face_types"]["cylinder"] == 6, side
+    listed = results[2]["result"]
+    names = " ".join(n for part in listed["parts"] for n in part["parts"])
+    assert "Rollout 1 Left" in names and "Rollout 2 Blocking L" in names, names
+    hardware = {h["item"]: h["qty"] for h in listed["hardware"]}
+    assert hardware.get("Drawer slide, undermount full extension, 500 mm, pair") == 2, hardware
+
+
 def test_pilaster_strips_clear_the_hinge_plates(approval):
     # Pilaster strips with doors: the front strip stands 68 mm behind the opening's front, so
     # its strip (and dado) is clear of each hinge plate (37 +- 20 mm) on every board a door

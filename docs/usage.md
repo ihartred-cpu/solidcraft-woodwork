@@ -64,6 +64,7 @@ component can hold its cabinets.
 | **Bottom** | A full bottom board, or bottom rails on a cabinet with only drawers: see [Bottom](#top-and-bottom-rails). The field shows only then, and bottom rails need Plinth No. |
 | **Dividers** | Vertical dividers, splitting the inside into equal compartments, each with the same shelves. |
 | **Shelves** | Shelves in each compartment, evenly spaced. |
+| **Rollouts**, **Rollout height** | Pull-out trays behind the doors on concealed runners, 0 to 6: see [Rollouts](#rollouts). |
 | **Drawers** | Or changed one at a time, each its own height and kind: see [Drawers](#drawers). Drawers with fronts and boxes sized for 12.7 mm ball-bearing slides, drilled for them (see [Hinges and slides](#hinges-and-slides)). Alone they fill the front and the cabinet has no shelves. With one or two doors they sit above or below the doors (**Drawers at**), with a fixed rail (`Name Rail`) between the sides behind the gap between the drawers and the doors, and the shelves on the doors' side of it; with inset fronts the rail stands a panel back, behind them. Not with dividers: with drawers the dialog hides Dividers. |
 | **Drawer front height** | 0 is Auto: 150 mm beside doors, all alike for drawers only. Otherwise at least 100 mm (4 in; more with boards thicker than 16 mm beside doors, as the box needs room), and a lower value is refused with a message that names the minimum. With doors: the height of each drawer front. Drawers only: the top drawer's front, and the others share what is left equally (a lower top drawer, deeper ones below). Typical: 150 mm beside doors, 140 mm for the top of a stack. In the dialog's units. Once used it is the design parameter `Name_drawer_height`: change it in Parameters and the fronts, doors and rail follow. Going back to all alike (or 150 mm) is done with an Edit, not by setting the parameter to 0. |
 | **Size by**, **Drawer inside width** and **depth** | With drawers: Outside or Drawer inside. See [Size by drawer inside](#size-by-drawer-inside). |
@@ -175,6 +176,31 @@ inset door swings out of the opening clear of the side.
 
 The cabinet is grounded so they have something fixed to open against; unground it to move
 it. A cabinet placed against another is held to that one instead.
+
+### Rollouts
+
+**Rollouts** puts pull-out trays behind the doors (or in an open cabinet), stacked from the
+floor of the door opening: the lowest one's runners stand on the bottom (or on the rail over
+drawers below the doors), and the trays and the shelves share the rest of the height evenly,
+the shelves over the trays. **Rollout height** is each tray's box height, 50 to 400 mm; 0 is
+Auto, 100 mm (4 in in an inch design). Once used it is the design parameter
+`Name_rollout_height`: change it in Parameters and the trays and shelves follow.
+
+Each tray runs on concealed undermount runners: partial extension when Slide type is
+Undermount partial extension, full extension for any other slide type. The runner is the
+longest standard length the depth takes behind the tray, which stands 10 mm behind the front of
+the opening, clear of the doors. The box is sized by Blum's rule (42 mm narrower inside than the
+opening, as long as the runner) and made or bought as Drawer box says (see [Hinges and
+slides](#hinges-and-slides)): a made box has its bottom in a groove and its back notched over the
+runners with their hooks' holes, a bought one is drawn but not machined and goes on the hardware
+list. On each side a door hinges on, a 25 x 50 mm blocking strip as long as the runner stands
+against the side, so the tray clears the hinges; the runner is screwed through it. Each side, and
+each strip, is drilled for the runners' system screws as for undermount drawers. The cut list
+counts each tray's runners as a drawer slide pair and cuts the box's boards and the strips.
+
+Rollouts need a cabinet without dividers, and go only where there are doors or no fronts (not in
+a cabinet of drawers). A hinge plate at a tray's height may sit behind its blocking strip: move
+the tray or the hinge.
 
 ### Hinges and slides
 

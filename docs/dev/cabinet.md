@@ -624,7 +624,23 @@ place, ground), so a builder only returns its commands and `Kit`'s summary.
   (mm only), always bought. **Bought box** (`drawer_box` bought, `Input::bought`, a Box setting;
   absent is made): no groove (a plain `Bottom` between the boards), notches, hooks, fingers or box
   side holes; refused with an integrated front and on runners. Its right carcass side's first
-  hole ends `, bought box)` (`hardware::BOUGHT`), which `cutlist::bought` reads. Sample kitchen, local: models on cost up to 1.5 s a cabinet run more than off.
+  hole ends `, bought box)` (`hardware::BOUGHT`), which `cutlist::bought` reads. **Rollouts** (`rollouts.rs`, `rollouts` 0 to 6 and
+  `rollout_height`, 0 Auto: `ROLLOUT_H` 100 mm or 4 in; the parameter `<P>_rollout_height`
+  while there are any, 0 once an edit takes them away): trays behind the doors, in the shelf
+  zone, no dividers, not in a cabinet of drawers. `Cabinet::rollout_gap` shares the zone's height
+  evenly over each tray (its box and its runner's foot, `runner_foot`) and each shelf, the lowest
+  tray on the zone's floor; the shelves stand over the trays (`carcass`, `elift`). Each tray is a
+  component `Rollout n` on a slider: a made or bought box as the drawers' undermount box
+  (`Left`, `Right`, `Box front`, `Box back`, `Bottom`; notches and hooks when made), Blum's
+  LW - 42 rule between the opening's sides, `ROLLOUT_SETBACK` 10 mm behind the opening, as
+  long as the longest `UNDER` runner the depth behind it takes (`Input::rollout_slide`), on
+  `under_partial` runners when that is the slide type and `under_full` otherwise. On a side a
+  door hinges on (`doors::hinged_left`, the first and the last door) a `Rollout n Blocking L|R`
+  (`BLOCK` 25 x 50 mm, as long as the runner, in the carcass) narrows the opening; the runner's
+  holes go through it into the side. The holes are named as the drawers' (`Rollout n Left slide
+  1 (...)`), so the cut list counts the runners and `cutlist::bought` a bought box; the parts
+  are graded as a drawer's (`cutlist::role`). ponytail: the blocking is not checked against the
+  hinge plates. Sample kitchen, local: models on cost up to 1.5 s a cabinet run more than off.
   **Fastener models** (`fastener_models`, Woodwork settings, `off` by default by the user's
   decision: they are for looking, with See-through boards; remembered, absent is off; none
   with `hardware_models: off`; `Joinery::fasteners`): after a joint's

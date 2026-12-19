@@ -4787,3 +4787,99 @@ fn the_metal_box_system_is_bought_at_its_standard_heights() {
     let error = build(&low).unwrap_err();
     assert!(error.contains("too low for these runners"), "{error}");
 }
+
+#[test]
+fn rollouts_stand_behind_the_doors_on_concealed_runners() {
+    let p = json!({"doors": 1, "rollouts": 2, "shelves": 1});
+    let (commands, _) = build(&p).unwrap();
+    assert_eq!(
+        named(&commands, "Cabinet_rollout_height")["expression"],
+        "100 mm"
+    );
+    // each tray a box in its own component on a slider
+    for part in ["Left", "Right", "Box front", "Box back", "Bottom"] {
+        assert!(
+            has(&commands, &format!("Cabinet Rollout 2 {part}")),
+            "{part}"
+        );
+    }
+    assert!(!has(&commands, "Cabinet Rollout 3 Left"));
+    assert!(has(&commands, "Cabinet Rollout 1 slide"));
+    // the door hinges on the left: a blocking strip there, none on the right
+    let block = named(&commands, "Cabinet Rollout 1 Blocking L");
+    assert_eq!(block["length"], "25 mm");
+    assert!(!has(&commands, "Cabinet Rollout 1 Blocking R"));
+    // the box between the blocking and the right side, Blum's rule
+    let left = named(&commands, "Cabinet Rollout 1 Left");
+    let x = left["corner"][0].as_str().unwrap();
+    assert!(x.starts_with("Cabinet_thickness + 25 mm + 21 mm"), "{x}");
+    // 10 mm behind the front of the opening, on its runner's foot over the bottom
+    assert_eq!(left["corner"][1], "0 mm + 10 mm - Cabinet_depth/2");
+    let z = left["corner"][2].as_str().unwrap();
+    assert!(z.ends_with("*0 + 14 mm"), "{z}");
+    // the runner's holes in both sides from its front end, counted on the left
+    let hole = named(
+        &commands,
+        "Cabinet Side L Rollout 1 Left slide 1 (500 mm, undermount full extension)",
+    );
+    assert_eq!(hole["base"][1], "0 mm + 10 mm + 37 mm - Cabinet_depth/2");
+    assert!(has(&commands, "Cabinet Side R Rollout 1 slide 3"));
+    // and through the blocking
+    assert!(has(&commands, "Cabinet Rollout 1 Blocking L slide 1"));
+    // a made box: its back notched over the runners with their hooks' holes
+    assert!(has(&commands, "Cabinet Rollout 1 Box back notch 1"));
+    assert!(has(&commands, "Cabinet Rollout 1 Box back Left hook"));
+    // the shelf over the two trays
+    let shelf = named(&commands, "Cabinet Shelf 1");
+    let z = shelf["corner"][2].as_str().unwrap();
+    assert!(z.contains("2*((Cabinet_rollout_height + 14 mm)"), "{z}");
+    // two doors: blocking on both sides; a bought box is not machined and says so
+    let p = json!({"doors": 2, "rollouts": 1, "drawer_box": "bought"});
+    let (commands, _) = build(&p).unwrap();
+    assert!(has(&commands, "Cabinet Rollout 1 Blocking R"));
+    assert!(!has(&commands, "Cabinet Rollout 1 Box back notch 1"));
+    assert!(has(
+        &commands,
+        "Cabinet Side R Rollout 1 Right slide 1 (500 mm, undermount full extension, bought box)"
+    ));
+    // no doors: no blocking
+    let (commands, _) = build(&json!({"rollouts": 1})).unwrap();
+    assert!(!has(&commands, "Cabinet Rollout 1 Blocking L"));
+    // inches: a 4 in box on the 563H's inch rows
+    let p = json!({"units": "in", "doors": 1, "rollouts": 1, "depth": 24});
+    let (commands, _) = build(&p).unwrap();
+    assert_eq!(
+        named(&commands, "Cabinet_rollout_height")["expression"],
+        "4 in"
+    );
+    assert!(has(
+        &commands,
+        "Cabinet Side L Rollout 1 Left slide 1 (21 in, undermount full extension)"
+    ));
+    assert!(has(&commands, "Cabinet Side L Rollout 1 slide 4"));
+}
+
+#[test]
+fn rollouts_are_refused_where_they_cannot_go() {
+    let refused = |p: Value, says: &str| {
+        let e = build(&p).err().unwrap_or_default();
+        assert!(e.contains(says), "{e}");
+    };
+    refused(
+        json!({"doors": 2, "dividers": 1, "rollouts": 1}),
+        "dividers",
+    );
+    refused(json!({"drawers": 3, "rollouts": 1}), "behind doors");
+    refused(json!({"doors": 1, "rollouts": 7}), "0 to 6");
+    refused(
+        json!({"doors": 1, "rollouts": 6, "rollout_height": 200}),
+        "do not fit",
+    );
+    refused(
+        json!({"doors": 1, "rollouts": 1, "depth": 250}),
+        "rollouts:",
+    );
+    // beside drawers, in the doors' part
+    let p = json!({"drawers": 1, "doors": 1, "rollouts": 1});
+    assert!(build(&p).is_ok());
+}
