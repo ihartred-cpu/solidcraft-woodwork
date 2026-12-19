@@ -468,6 +468,32 @@ def test_undermount_slides(approval):
     assert abs(out["Cabinet Drawer 1 Front"][1] - (box["Cabinet Drawer 1 Front"][1] - 500)) < 0.01
     hardware = {h["item"]: h["qty"] for h in results[5]["result"]["hardware"]}
     assert hardware.get("Drawer slide, undermount full extension, 500 mm, pair") == 2, hardware
+    # each carcass side drilled for the runners' profiles: 37, 69 and 261 mm, two drawers
+    # (and the bottom's and top's three dowels each)
+    side = next(b for b in results[2]["bodies"] if b["name"] == "Cabinet Side L")
+    assert side["face_types"]["cylinder"] == 6 + 6, side
+
+
+def test_bought_and_box_system_drawers(approval):
+    # The metal box system: bought boxes, no box front, 7.7 mm in from each side, their sides a
+    # standard height; the carcass drilled for its runners (37, 69, 261, 293 mm); the cut list
+    # leaves the boxes' boards off and lists each box to buy.
+    results = designed(approval, NONE | {"slide_type": "box_system"}, [
+        plugin(approval, "cabinet", {"drawers": 2}), MEASURE, plugin(approval, "cutlist")])
+    box = boxes(results[1])
+    assert "Cabinet Drawer 1 Box front" not in box, sorted(box)
+    left = box["Cabinet Drawer 1 Left"]
+    assert round(left[0] - box["Cabinet Side L"][3], 3) == 7.7, left
+    assert round(left[5] - left[2], 3) in (66.5, 90.5, 128.5, 177, 241), left
+    side = next(b for b in results[1]["bodies"] if b["name"] == "Cabinet Side L")
+    assert side["face_types"]["cylinder"] == 8, side
+    listed = results[2]["result"]
+    names = " ".join(n for part in listed["parts"] for n in part["parts"])
+    assert "Drawer 1 Left" not in names and "Drawer 1 Front" in names, names
+    hardware = {h["item"]: h["qty"] for h in listed["hardware"]}
+    bought = [item for item in hardware if item.startswith("Drawer box, bought, metal box system, ")]
+    assert bought and sum(hardware[i] for i in bought) == 2, hardware
+    assert hardware.get("Drawer slide, metal box system, 500 mm, pair") == 2, hardware
 
 
 def test_pilaster_strips_clear_the_hinge_plates(approval):

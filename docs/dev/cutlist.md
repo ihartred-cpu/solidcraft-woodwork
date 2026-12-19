@@ -57,7 +57,11 @@ Cut list, edge banding and grain, door clashes, hardware list, cutting layouts, 
   `our_bodies` (a worktop's piece, a base's board). A feature under no such name belongs to a
   body the user added, so it is dropped also when the design names no cabinet at all (a worktop
   alone): there the old fallback kept every feature, and counted a handle of the user's own body
-  (#334). Joinery at build counts from parameters (below). For a design drilled by the removed
+  (#334). Bought drawer boxes: `bought` finds each drawer from its right carcass side's first
+  runner hole (`... Right slide 1 (<length>, <type>, bought box)`); `lib` passes them as
+  `_bought`, `cutlist` leaves their `BOX_BOARDS` off, and `hardware` lists `Drawer box, bought,
+  <type>, W x H x L mm` (W the back plus two sides, H and L a side's, measured as a board).
+  Joinery at build counts from parameters (below). For a design drilled by the removed
   Joinery function (0.2.0 and before), the cut list still counts its screws and dowels: the round
   holes in `Bottom`, `Top`, `Rail front`, `Rail back` of a cabinet with a feature `<Name> joint
   Side L Bottom pilot` (confirmat) or `... dowel end` (dowels).

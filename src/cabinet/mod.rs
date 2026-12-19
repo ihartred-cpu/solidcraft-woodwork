@@ -239,6 +239,9 @@ pub fn from_drawers(p: &mut Value) -> Result<(), String> {
     // on strips the box's sides are at the cabinet's sides, the strips under its bottom.
     let clear = input.runner.map_or(drawers::SLIDE, |[_, play]| play);
     let w = match input.under {
+        true if input.box_system => {
+            inside[0] + 2.0 * (bt + crate::hardware::BOX_SYSTEM_GAP + input.t)
+        }
         true => inside[0] + 42.0 + 2.0 * input.t, // Blum's rule
         false => inside[0] + 2.0 * (bt + clear + input.t),
     };
@@ -263,7 +266,11 @@ pub fn from_drawers(p: &mut Value) -> Result<(), String> {
     };
     if input.under {
         // the box is as long as a standard undermount slide: the shortest that holds it
-        let mut ours = (crate::hardware::UNDER.iter()).filter(|s| s.0.ends_with(kit.unit));
+        let (all, unit): (&[(&str, f64)], &str) = match input.box_system {
+            true => (&crate::hardware::BOX_SYSTEM, "mm"),
+            false => (&crate::hardware::UNDER, kit.unit),
+        };
+        let mut ours = all.iter().filter(|s| s.0.ends_with(unit));
         let slide = ours.find(|s| s.1 >= box_d - 1e-9);
         box_d = slide.ok_or("no standard undermount slide is that long")?.1;
         shelf_d = box_d + 3.0;

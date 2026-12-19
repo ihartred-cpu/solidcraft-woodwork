@@ -3084,6 +3084,10 @@ fn entries(entry: &str, params: &Value, stored: &Value, run: Run) -> Result<Valu
             params["_stock_depth"] = json!(depth);
             params["_notched"] = json!(cutlist::notched(&design));
             params["_grooved"] = json!(cutlist::grooved(&design));
+            let bought = cutlist::bought(&design)
+                .into_iter()
+                .map(|(drawer, _)| drawer);
+            params["_bought"] = json!(bought.collect::<Vec<_>>());
             params["_fingered"] = json!(cutlist::fingered(&design));
             params["_corners"] = Value::Object(corners);
             // the bodies the list leaves out, for the reply to name (#340)

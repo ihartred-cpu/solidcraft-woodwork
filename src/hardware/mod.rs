@@ -222,7 +222,7 @@ pub fn hinge(crank: f64) -> String {
 }
 
 /// The slide types, as the `slide_type` field names them, and as the cut list does.
-pub const SLIDE_TYPES: [(&str, &str); 7] = [
+pub const SLIDE_TYPES: [(&str, &str); 8] = [
     ("partial", "partial extension"),
     ("full", "full extension"),
     ("over", "over-travel"),
@@ -230,7 +230,117 @@ pub const SLIDE_TYPES: [(&str, &str); 7] = [
     ("strips", "strip runners"),
     ("under_partial", "undermount partial extension"),
     ("under_full", "undermount full extension"),
+    ("box_system", "metal box system"),
 ];
+
+/// What a bought drawer box's carcass hole says (`cabinet::drawers`, `cutlist::bought`).
+pub const BOUGHT: &str = "bought box";
+
+/// Where a concealed runner's cabinet profile is screwed to the carcass side, in mm from the
+/// front of the opening, for a runner `length` mm long of `kind` (`slide_type`): the system
+/// screws' holes (Ø 5 mm, on the 32 mm system's line 37 mm in), from Blum's tables by nominal
+/// length (TANDEM 550H and 560H, TD-127/3 07.23; LEGRABOX MD-013/5, 40 kg to 600 mm, 70 kg at 650 mm). The chipboard screws'
+/// places off the line (19, 243, 284 mm) are not drilled: the system screws hold the runner.
+/// A length between the tables' rows takes the row at or below it. TANDEM's inch lengths (563H,
+/// INST-TDM563H 05.16) have their own rows, by the length in mm.
+pub fn runner_holes(kind: &str, length: f64) -> &'static [f64] {
+    // TANDEM 563H, 12, 15, 18 and 21 in (9 in has no sheet: the metric rows)
+    const INCH: [(f64, &[f64]); 4] = [
+        (304.8, &[37.0, 69.0, 165.0, 261.0]),
+        (381.0, &[37.0, 69.0, 165.0, 357.0]),
+        (457.2, &[37.0, 69.0, 261.0, 453.0]),
+        (533.4, &[37.0, 69.0, 261.0, 517.0]),
+    ];
+    if kind == "under_full" {
+        if let Some((_, holes)) = INCH.iter().find(|(l, _)| (l - length).abs() < 1e-6) {
+            return holes;
+        }
+    }
+    // (the shortest nominal length of the row, its holes)
+    const PARTIAL: [(f64, &[f64]); 5] = [
+        (0.0, &[37.0, 133.0]),
+        (300.0, &[37.0, 165.0]),
+        (500.0, &[37.0, 261.0]),
+        (600.0, &[37.0, 261.0, 325.0]),
+        (650.0, &[37.0, 261.0, 389.0]),
+    ];
+    const FULL: [(f64, &[f64]); 6] = [
+        (0.0, &[37.0, 69.0, 133.0]),
+        (300.0, &[37.0, 69.0, 261.0]),
+        (400.0, &[37.0, 69.0, 229.0]),
+        (450.0, &[37.0, 69.0, 261.0]),
+        (500.0, &[37.0, 69.0, 261.0]),
+        (600.0, &[37.0, 69.0, 261.0, 325.0]),
+    ];
+    const BOX: [(f64, &[f64]); 6] = [
+        (0.0, &[37.0, 69.0, 197.0]),
+        (300.0, &[37.0, 69.0, 261.0]),
+        (350.0, &[37.0, 69.0, 229.0, 261.0]),
+        (400.0, &[37.0, 69.0, 261.0, 293.0]),
+        (550.0, &[37.0, 69.0, 261.0, 293.0, 357.0]),
+        (650.0, &[37.0, 69.0, 261.0, 293.0, 357.0, 453.0]),
+    ];
+    let rows: &[(f64, &[f64])] = match kind {
+        "under_partial" => &PARTIAL,
+        "box_system" => &BOX,
+        _ => &FULL,
+    };
+    let row = rows.iter().rev().find(|(from, _)| length + 1e-6 >= *from);
+    row.map_or(&[], |(_, holes)| holes)
+}
+
+/// How far the runner's foot (the cabinet profile's lower edge) stands under the drawer box's
+/// lower edge, and the profile's screw holes above its foot, in mm, for concealed runners and
+/// for the box system (`runner_holes`). TANDEM: the holes 37 mm over the foot, which stands
+/// 27.5 mm under the bottom's underside, itself `UNDER_RECESS` over the box's lower edge.
+/// TANDEM: the holes 37 mm over the foot (the opening's floor), the box 14 mm over it on the
+/// runner (Blum INST-TDM563H). LEGRABOX: the holes 38 mm over the foot, the box's bottom's
+/// underside 23.4 mm over it (so the holes 14.6 mm over that underside), the bottom drawn
+/// `UNDER_RECESS` over the box's lower edge.
+pub fn runner_foot(kind: &str) -> [f64; 2] {
+    match kind {
+        "box_system" => [10.4, 38.0], // 23.4 less UNDER_RECESS
+        _ => [14.0, 37.0],
+    }
+}
+
+/// A metal box system's drawer (`box_system`, LEGRABOX): its side stands this far in from the
+/// carcass side (Blum's 20.5 mm to the side's inside less the 12.8 mm side), and its standard
+/// heights, lowest first (N, M, K, C, F).
+pub const BOX_SYSTEM_GAP: f64 = 7.7;
+pub const BOX_SYSTEM_HEIGHTS: [(&str, f64); 5] = [
+    ("N", 66.5),
+    ("M", 90.5),
+    ("K", 128.5),
+    ("C", 177.0),
+    ("F", 241.0),
+];
+
+/// The tallest of the box system's heights within `room` mm, its letter and height; the lowest
+/// when none fits (the build then refuses the cabinet, `input`).
+pub fn box_system_height(room: f64) -> (&'static str, f64) {
+    let fits = BOX_SYSTEM_HEIGHTS.iter().rfind(|(_, h)| *h <= room + 1e-9);
+    *fits.unwrap_or(&BOX_SYSTEM_HEIGHTS[0])
+}
+
+/// The box system's runner lengths (LEGRABOX's nominal lengths): the drawer is as long.
+pub const BOX_SYSTEM: [(&str, f64); 9] = [
+    ("270 mm", 270.0),
+    ("300 mm", 300.0),
+    ("350 mm", 350.0),
+    ("400 mm", 400.0),
+    ("450 mm", 450.0),
+    ("500 mm", 500.0),
+    ("550 mm", 550.0),
+    ("600 mm", 600.0),
+    ("650 mm", 650.0),
+];
+
+/// `slide_length` from the box system's lengths (`BOX_SYSTEM`, mm only), `room_mm` the
+/// cabinet's inside depth: an inch design takes the longest in mm that fits.
+pub fn box_system_length(field: &str, room_mm: f64) -> Result<(f64, &'static str), String> {
+    lengths(&BOX_SYSTEM, field, "mm", room_mm)
+}
 
 /// How far a drawer on slides `length` mm long of `kind` (`SLIDE_TYPES`) pulls out, in mm: a
 /// 2-section slide about three quarters of its length, a 3-section one its length, and an
