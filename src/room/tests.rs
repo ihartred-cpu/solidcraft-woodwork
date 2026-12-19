@@ -73,6 +73,9 @@ fn what_cannot_be_built_is_refused_by_name() {
 fn the_file_is_a_name_in_the_folder() {
     let name = |file: &str| file_name(&json!({ "file": file }));
     assert_eq!(name(" pantry "), Ok("pantry.json".into()));
-    assert_eq!(name("1234-A kitchen.JSON"), Ok("1234-A kitchen.JSON".into()));
+    assert_eq!(
+        name("1234-A kitchen.JSON"),
+        Ok("1234-A kitchen.JSON".into())
+    );
     assert!(name("../pantry").is_err() && name("").is_err() && name("a/b").is_err());
 }

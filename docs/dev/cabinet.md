@@ -609,8 +609,22 @@ place, ground), so a builder only returns its commands and `Kit`'s summary.
   (`hardware::UNDER`, `under_length` against the inside depth), bottom `UNDER_RECESS` 13 mm up,
   `<Box back> notch 1/2` (35 x 13), a 6 x 10 mm hook hole by each (the left one named
   `... Left slide 1 (<length>, <type>)`, which the hardware list counts), and `HW slide under
-  <length>` (`UNDER_SIZE` 12 x 14) under each side in the drawer's component; no side holes.
-  Sizes unconfirmed, from Blum's sheets. Sample kitchen, local: models on cost up to 1.5 s a cabinet run more than off.
+  <length>` (`UNDER_SIZE` 12 x 14) under each side in the drawer's component; no box side
+  holes. Sizes unconfirmed, from Blum's sheets. The hook holes are `<Box back> Left|Right hook`:
+  the slide is counted from the carcass. **Carcass holes** (undermount and box system, after
+  `kit.close`): `hardware::runner_holes(kind, length)`, Blum's system-screw positions by
+  nominal length (TANDEM 560H/550H TD-127/3 and 563H INST-TDM563H at its inch lengths,
+  LEGRABOX MD-013), the row at or below the length, from `ein`; `runner_foot` gives how far
+  the runner's foot stands under the box's lower edge and the holes over it (TANDEM 14 and 37,
+  LEGRABOX 10.4 and 38: the bottom's underside 23.4 over the foot, less `UNDER_RECESS`). `<Side L> Drawer n Left slide 1 (<length>, <type>)` is what the hardware list
+  counts, the rest `<Side> Drawer n slide k`. The lowest box is raised `foot - BOX_CLEAR`
+  (`raise`, `input` checks the room). **Box system** (`box_system`, `Input::box_system`,
+  `under` too): box `eiw - 2*BOX_SYSTEM_GAP` (7.7 mm), no `Box front`, sides and back
+  `min(box_h, <height>)` of `hardware::box_system_height` at build, lengths `BOX_SYSTEM`
+  (mm only), always bought. **Bought box** (`drawer_box` bought, `Input::bought`, a Box setting;
+  absent is made): no groove (a plain `Bottom` between the boards), notches, hooks, fingers or box
+  side holes; refused with an integrated front and on runners. Its right carcass side's first
+  hole ends `, bought box)` (`hardware::BOUGHT`), which `cutlist::bought` reads. Sample kitchen, local: models on cost up to 1.5 s a cabinet run more than off.
   **Fastener models** (`fastener_models`, Woodwork settings, `off` by default by the user's
   decision: they are for looking, with See-through boards; remembered, absent is off; none
   with `hardware_models: off`; `Joinery::fasteners`): after a joint's

@@ -125,6 +125,8 @@ pub fn build(cabinet: &Cabinet) {
         runner,
         strip,
         under,
+        box_system,
+        bought,
         box_fingers: fingers,
         integrated,
         stack: remembered,
@@ -243,8 +245,13 @@ pub fn build(cabinet: &Cabinet) {
     // long as the slide.
     // On runners (dado or strip) the box stands the play off each side (#285): on strips the
     // box's sides are at the cabinet's sides, the strips under its bottom.
+    // The box system (LEGRABOX) stands `BOX_SYSTEM_GAP` in from each carcass side.
     let (box_w, gap_x) = match (&wood, under) {
         (Some([_, play]), _) => (format!("({eiw} - 2*{play})"), play.clone()),
+        (_, true) if box_system => {
+            let gap = mm(hardware::BOX_SYSTEM_GAP);
+            (format!("({eiw} - 2*{gap})"), gap)
+        }
         (_, true) => (
             format!("({eiw} - 42 mm + 2*{bt})"),
             format!("(21 mm - {bt})"),
@@ -340,6 +347,12 @@ pub fn build(cabinet: &Cabinet) {
         t + BOX_CLEAR
     };
     let wide = lowest - lift_mm - box_t[1] >= hardware::MEMBERS[0].2;
+    // the slide type's key (`slide_type`), for the concealed runners' holes and feet
+    let kind_key = match (box_system, cabinet.input.slide_type.0) {
+        (true, _) => "box_system",
+        (false, "undermount partial extension") => "under_partial",
+        _ => "under_full",
+    };
     for (i, (front_h, z, z_mm, sled)) in places.iter().enumerate() {
         let (z, sled) = (z.clone(), *sled);
         let drawer = format!("Drawer {}", i + 1);
@@ -430,6 +443,19 @@ pub fn build(cabinet: &Cabinet) {
             Some(rise) => format!("{z} + {rise}"),
             None => z,
         };
+        // Concealed runners and the box system: the lowest box goes up until its runners' feet
+        // (`hardware::runner_foot`) stand on the board under it, and is that much lower.
+        let raise = match under && i == 0 {
+            true => ((hardware::runner_foot(kind_key)[0] - BOX_CLEAR).max(0.0) * 1e3).round() / 1e3,
+            false => 0.0,
+        };
+        let (z, box_h) = match raise > 0.0 {
+            true => (
+                format!("{z} + {}", mm(raise)),
+                format!("({box_h} - {})", mm(raise)),
+            ),
+            false => (z, box_h),
+        };
         // On runners, and with a bottom tab, the bottom is under the box, and the box's boards
         // stand on it.
         let (bz, box_h) = match wood.is_some() || tabbed {
@@ -466,16 +492,23 @@ pub fn build(cabinet: &Cabinet) {
             None => box_h,
         };
         // the sides, the back as high as them unless asked; the front stays full height
-        let side_h = match &side_p {
-            Some(p) => format!("min({box_h}, {p})"),
-            None => box_h.clone(),
+        // The box system's sides are one of its standard heights (`BOX_SYSTEM_HEIGHTS`): the
+        // tallest the box's room takes at build, its back as high.
+        let system_h = box_system.then(|| {
+            let room = all[i].1 - 2.0 * lift_mm - raise;
+            hardware::box_system_height(room).1
+        });
+        let side_h = match (&side_p, system_h) {
+            (_, Some(h)) => format!("min({box_h}, {})", mm(h)),
+            (Some(p), None) => format!("min({box_h}, {p})"),
+            (None, None) => box_h.clone(),
         };
         // The back up to the box's height (#242), lower or taller than the sides; its corners
         // join them over the height they share (finger-jointed: their fingers, below), and above
         // the sides it stands whole.
-        let (back_h, back_run) = match &back_p {
-            Some(p) => (format!("min({box_h}, {p})"), format!("min({side_h}, {p})")),
-            None => (side_h.clone(), side_h.clone()),
+        let (back_h, back_run) = match (&back_p, box_system) {
+            (Some(p), false) => (format!("min({box_h}, {p})"), format!("min({side_h}, {p})")),
+            _ => (side_h.clone(), side_h.clone()),
         };
         let right = format!("{x} + {box_w} - {bt}");
         let inner_x = format!("{x} + {bt}");
@@ -588,7 +621,8 @@ pub fn build(cabinet: &Cabinet) {
                 true => (x.clone(), box_w.clone()),
                 false => (inner_x.clone(), inner_w.clone()),
             };
-            if !integrated {
+            // the box system has no box front: the drawer front is fixed to its sides
+            if !integrated && !box_system {
                 panel(
                     &format!("{drawer} Box front"),
                     [&end_x, &y, &bz],
@@ -692,8 +726,17 @@ pub fn build(cabinet: &Cabinet) {
             // corner (35 mm from the box's outside), the runners' rear hooks' holes in the
             // back (the left one named as a slide's first hole, which the cut list counts),
             // and a runner model under each side.
+            // A bought box is drawn but not machined: its bottom plain between the boards,
+            // no notches nor hook holes, which its maker has made.
             let lift_b = format!("{z} + {}", mm(hardware::UNDER_RECESS));
-            grooved(&lift_b);
+            match bought {
+                true => panel(
+                    &format!("{drawer} Bottom"),
+                    [&inner_x, &inner_y, &lift_b],
+                    [&inner_w, &inner_d, &bb],
+                ),
+                false => grooved(&lift_b),
+            }
             let back = format!("{drawer} Box back");
             let target = [format!("{} {back}", kit.name)];
             let (y0, hook_z) = (format!("{back_y} - 1 mm"), format!("{lift_b} + 7 mm"));
@@ -707,6 +750,18 @@ pub fn build(cabinet: &Cabinet) {
                 ),
             ];
             for (k, (notch_x, hook_x, side)) in ends.iter().enumerate() {
+                if bought {
+                    let runner_x = match k {
+                        0 => format!("{inner_x} + {}", mm(hardware::UNDER_SIZE[0] / 2.0)),
+                        _ => format!("{right} - {}", mm(hardware::UNDER_SIZE[0] / 2.0)),
+                    };
+                    let model = format!("{} {label}", hardware::SLIDE_UNDER);
+                    let component = format!("{} {drawer}", kit.name);
+                    let upright = hardware::upright([0, -1, 0]);
+                    let at = kit.at(&runner_x, &y, &z);
+                    hardware::copy(kit, &model, &component, at, upright, None);
+                    continue;
+                }
                 kit.panel(
                     &format!("{back} notch {}", k + 1),
                     [notch_x, &y0, &format!("{z} - 1 mm")],
@@ -718,7 +773,8 @@ pub fn build(cabinet: &Cabinet) {
                     Some(&target),
                 );
                 let at = kit.at(hook_x, &format!("{back_y} + {bt}"), &hook_z);
-                let what = format!("{side} slide 1 ({label}, {kind})");
+                // the hook's hole: the slide is counted from the carcass's holes, below
+                let what = format!("{side} hook");
                 fittings::hole(kit, &back, at, [0, -1, 0], "6 mm", "10 mm", &what);
                 let runner_x = match k {
                     0 => format!("{inner_x} + {}", mm(hardware::UNDER_SIZE[0] / 2.0)),
@@ -737,6 +793,43 @@ pub fn build(cabinet: &Cabinet) {
                 );
             }
             kit.close(&drawer, None, "slider", "slide", at, [0, -1, 0], travel);
+            // The runners' cabinet profiles: their system screws' holes in each carcass side
+            // (`hardware::runner_holes`), from the front of the opening, as high over the
+            // runner's foot as the profile has them (`runner_foot`). The left side's first
+            // hole is named with the runner's length and type, which the cut list's hardware
+            // counts, and a bought box's right side's first one says so, which takes the box
+            // off the boards and onto the hardware list (`cutlist::bought`).
+            let [foot, up] = hardware::runner_foot(kind_key);
+            let hz = format!("{z} - {} + {}", mm(foot), mm(up));
+            let holes = hardware::runner_holes(kind_key, cabinet.input.slide.0);
+            let sides = [
+                ("Side L", et.clone(), -1, "Left"),
+                ("Side R", format!("{ew} - {et}"), 1, "Right"),
+            ];
+            for (side, inner, out, hand) in &sides {
+                for (k, along) in holes.iter().enumerate() {
+                    let position = kit.at(inner, &format!("{ein} + {}", mm(*along)), &hz);
+                    let what = match (k, *hand) {
+                        (0, "Left") => format!("{drawer} Left slide 1 ({label}, {kind})"),
+                        (0, _) if bought => {
+                            format!(
+                                "{drawer} Right slide 1 ({label}, {kind}, {})",
+                                hardware::BOUGHT
+                            )
+                        }
+                        _ => format!("{drawer} slide {}", k + 1),
+                    };
+                    fittings::hole(
+                        kit,
+                        side,
+                        position,
+                        [*out, 0, 0],
+                        "HW_screw_d",
+                        &hardware::screw_depth(et),
+                        &what,
+                    );
+                }
+            }
             continue;
         }
         if let (Some([depth, play]), Some(out)) = (&wood, &out) {
@@ -872,6 +965,12 @@ pub fn build(cabinet: &Cabinet) {
                 );
                 tab(&z, efront);
             }
+            // a bought box's bottom plain between its boards: its maker grooved it
+            false if bought => panel(
+                &format!("{drawer} Bottom"),
+                [&inner_x, &inner_y, &format!("{z} + {}", mm(BOTTOM_UP))],
+                [&inner_w, &inner_d, &bb],
+            ),
             false => grooved(&format!("{z} + {}", mm(BOTTOM_UP))),
         }
         // The slides' screw holes: in the middle of the box side's height, or at its bottom or
@@ -910,7 +1009,8 @@ pub fn build(cabinet: &Cabinet) {
         let (label, kind) = (cabinet.input.slide.1, cabinet.input.slide_type.0);
         let back = format!(" + floor(({label} - 2*HW_setback) / HW_pitch) * HW_pitch");
         let along = ["", back.as_str()];
-        for (part, outer, into, ..) in &halves {
+        // a bought box comes drilled for its slides, or is fixed to them as its maker says
+        for (part, outer, into, ..) in halves.iter().filter(|_| !bought) {
             for (k, along) in along.iter().enumerate() {
                 let position = kit.at(outer, &format!("{y} + HW_setback{along}"), &slide_z);
                 let (d, depth) = ("HW_box_screw_d", "HW_box_screw_depth");
@@ -972,7 +1072,15 @@ pub fn build(cabinet: &Cabinet) {
         for (_, _, _, side, inner, out) in &halves {
             for (k, along) in along.iter().enumerate() {
                 let position = kit.at(inner, &format!("{ein} + HW_setback{along}"), &slide_z);
-                let what = format!("{drawer} slide {}", k + 1);
+                // a bought box's slides are named in the carcass's holes (`cutlist::bought`)
+                let what = match (k, *side, bought) {
+                    (0, "Side L", true) => format!("{drawer} Left slide 1 ({label}, {kind})"),
+                    (0, _, true) => format!(
+                        "{drawer} Right slide 1 ({label}, {kind}, {})",
+                        hardware::BOUGHT
+                    ),
+                    _ => format!("{drawer} slide {}", k + 1),
+                };
                 fittings::hole(
                     kit,
                     side,

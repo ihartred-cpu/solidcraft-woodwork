@@ -464,6 +464,42 @@ pub fn hardware(measure: &Value, local: &BTreeMap<String, [f64; 3]>, design: &Va
         );
         *panes.entry(item).or_default() += 1;
     }
+    // Bought drawer boxes (`bought`) by their outside size: as wide as the box over its sides,
+    // as high and as long as a side, each measured as the cut list does a board (`local`).
+    let mut boxes: BTreeMap<String, u64> = BTreeMap::new();
+    for (drawer, kind) in self::bought(design) {
+        let sizes = |board: &str| -> Option<[f64; 3]> {
+            let name = format!("{drawer} {board}");
+            let body = (measure["bodies"].as_array().into_iter().flatten())
+                .find(|b| b["name"] == name.as_str())?;
+            let side = |i: usize| {
+                let max = body["bbox"]["max"][i].as_f64().unwrap_or(0.0);
+                max - body["bbox"]["min"][i].as_f64().unwrap_or(0.0)
+            };
+            let mut s = local
+                .get(&name)
+                .copied()
+                .unwrap_or([side(0), side(1), side(2)]);
+            s.sort_by(f64::total_cmp);
+            Some(s)
+        };
+        let (Some([t, h, l]), Some([_, _, back])) = (sizes("Left"), sizes("Box back")) else {
+            continue;
+        };
+        let round = |mm: f64| (mm * 10.0).round() / 10.0;
+        let item = format!(
+            "Drawer box, bought, {kind}, {} x {} x {} mm",
+            round(back + 2.0 * t),
+            round(h),
+            round(l)
+        );
+        *boxes.entry(item).or_default() += 1;
+    }
+    list.extend(
+        boxes
+            .into_iter()
+            .map(|(item, qty)| json!({"item": item, "qty": qty})),
+    );
     list.extend(
         panes
             .into_iter()
@@ -641,6 +677,32 @@ pub fn clashes(measure: &Value, design: &Value) -> Vec<String> {
     }
     found
 }
+
+/// The bought drawer boxes (`drawer_box` bought, the box system's): each drawer's name
+/// (`<Cabinet> Drawer <n>`) and the runner's type, from its carcass's right-hand first runner
+/// hole (`<Cabinet> Side R Drawer <n> Right slide 1 (450 mm, <type>, bought box)`).
+pub fn bought(design: &Value) -> Vec<(String, String)> {
+    let features = design["timeline"].as_array().into_iter().flatten();
+    let names = features.filter_map(|f| f["name"].as_str());
+    let end = format!(", {})", crate::hardware::BOUGHT);
+    let mut found: Vec<(String, String)> = names
+        .filter_map(|name| {
+            let (hole, label) = name
+                .strip_suffix(end.as_str())?
+                .split_once(" Right slide 1 (")?;
+            let (cabinet, drawer) = hole.rsplit_once(" Side R ")?;
+            let kind = label.split_once(", ").map_or(label, |(_, kind)| kind);
+            Some((format!("{cabinet} {drawer}"), kind.to_string()))
+        })
+        .collect();
+    found.sort();
+    found.dedup();
+    found
+}
+
+/// A bought drawer box's boards (`bought`), which the cut list leaves off: they are drawn, not
+/// cut.
+pub const BOX_BOARDS: [&str; 5] = ["Left", "Right", "Box front", "Box back", "Bottom"];
 
 /// The sides grooved for wooden drawer runners (`<Side> runner <n>`), as `notched`.
 pub fn grooved(design: &Value) -> Vec<String> {
@@ -859,6 +921,15 @@ pub fn cutlist(
             .ok_or(format!("{key} must be a number of mm from 0 to {max}")),
     };
     let kerf = millimetres("kerf", 4.0, 10.0)?;
+    // A bought drawer box's boards (`_bought`, the drawers `bought` found) are bought, not cut.
+    let bought: Vec<&str> = (params["_bought"].as_array().into_iter().flatten())
+        .filter_map(|d| d.as_str())
+        .collect();
+    let boxed = |name: &str| {
+        BOX_BOARDS.iter().any(|board| {
+            (bought.iter()).any(|d| name.strip_suffix(board) == Some(&format!("{d} ")))
+        })
+    };
     let trim = millimetres("trim", 10.0, 50.0)?;
     if !matches!(params["diagrams"].as_str().unwrap_or("yes"), "yes" | "no") {
         return Err("diagrams must be yes or no".into());
@@ -868,7 +939,7 @@ pub fn cutlist(
         .iter()
         .filter(|b| {
             let name = b["name"].as_str().unwrap_or("");
-            !crate::fittings::is_foot(name) && !crate::fittings::is_glass(name)
+            !crate::fittings::is_foot(name) && !crate::fittings::is_glass(name) && !boxed(name)
         })
         .collect();
     // A board's note: notched for the toe kick, grooved for runners, or both.

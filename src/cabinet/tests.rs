@@ -2202,10 +2202,7 @@ fn undermount_slides_make_the_box_to_fit_them() {
         assert_eq!(notch["operation"], "cut");
         assert_eq!(notch["length"], "35 mm");
     }
-    let hook = named(
-        &commands,
-        "Cabinet Drawer 1 Box back Left slide 1 (500 mm, undermount full extension)",
-    );
+    let hook = named(&commands, "Cabinet Drawer 1 Box back Left hook");
     assert_eq!(
         (&hook["diameter"], &hook["height"]),
         (&json!("6 mm"), &json!("10 mm"))
@@ -4740,4 +4737,165 @@ fn a_face_frame_is_refused_where_it_cannot_go() {
         named(&commands, "Cabinet_face_frame_width")["expression"],
         "1.5 in"
     );
+}
+
+#[test]
+fn concealed_runners_drill_the_carcass_sides_where_blum_screws_them() {
+    let p = json!({"drawers": 2, "slide_type": "under_full", "drawer_thickness": 16});
+    let (commands, _) = build(&p).unwrap();
+    // 500 mm TANDEM 560H: the system screws at 37, 69 and 261 mm from the front, each side
+    let first = "Cabinet Side L Drawer 1 Left slide 1 (500 mm, undermount full extension)";
+    let hole = named(&commands, first);
+    assert_eq!(hole["axis"], json!([-1, 0, 0]));
+    assert_eq!(hole["diameter"], "HW_screw_d");
+    assert!(
+        hole["base"][1].as_str().unwrap().contains(" + 37 mm"),
+        "{hole}"
+    );
+    // 37 mm over the runner's foot, 14 mm under the box's lower edge
+    assert!(
+        hole["base"][2]
+            .as_str()
+            .unwrap()
+            .ends_with(" - 14 mm + 37 mm"),
+        "{hole}"
+    );
+    for (side, k, along) in [
+        ("L", 2, "69"),
+        ("L", 3, "261"),
+        ("R", 2, "69"),
+        ("R", 3, "261"),
+    ] {
+        let hole = named(
+            &commands,
+            &format!("Cabinet Side {side} Drawer 2 slide {k}"),
+        );
+        assert!(hole["base"][1]
+            .as_str()
+            .unwrap()
+            .contains(&format!(" + {along} mm")));
+    }
+    assert!(!commands
+        .iter()
+        .any(|c| c.1["name"] == "Cabinet Side L Drawer 1 slide 4"));
+    // the lowest box goes up 6 mm so its runners stand on the bottom; the next does not
+    let low = named(&commands, "Cabinet Drawer 1 Left");
+    assert!(
+        low["corner"][2].as_str().unwrap().ends_with(" + 6 mm"),
+        "{low}"
+    );
+    let next = named(&commands, "Cabinet Drawer 2 Left");
+    assert!(
+        !next["corner"][2].as_str().unwrap().ends_with(" + 6 mm"),
+        "{next}"
+    );
+    // a made box is still notched and hooked, its bottom grooved
+    assert!(commands
+        .iter()
+        .any(|c| c.1["name"] == "Cabinet Drawer 1 Box back notch 1"));
+    assert!(commands
+        .iter()
+        .any(|c| c.1["name"] == "Cabinet Drawer 1 Bottom groove"));
+}
+
+#[test]
+fn a_bought_drawer_box_is_drawn_but_not_machined() {
+    let p = json!({"drawers": 2, "slide_type": "under_partial", "drawer_thickness": 16,
+                   "drawer_box": "bought", "drawer_joints": "finger"});
+    let (commands, _) = build(&p).unwrap();
+    let names: Vec<&str> = (commands.iter())
+        .filter_map(|c| c.1["name"].as_str())
+        .collect();
+    assert!(names.contains(&"Cabinet Drawer 1 Left"));
+    assert!(names.contains(&"Cabinet Drawer 1 Bottom"));
+    for cut in [
+        "Box back notch 1",
+        "Box back Left hook",
+        "Bottom groove",
+        "Left finger Box front",
+    ] {
+        assert!(
+            !names.contains(&format!("Cabinet Drawer 1 {cut}").as_str()),
+            "{cut}"
+        );
+    }
+    // the right side's first hole says the box is bought (`cutlist::bought`); 550H, 500 mm
+    let marked =
+        "Cabinet Side R Drawer 1 Right slide 1 (500 mm, undermount partial extension, bought box)";
+    assert!(names.contains(&marked), "{names:?}");
+    assert!(names.contains(&"Cabinet Side R Drawer 1 slide 2"));
+    assert!(!names.contains(&"Cabinet Side R Drawer 1 slide 3"));
+    // on side-mount slides a bought box keeps its slides' holes in the carcass only
+    let side = json!({"drawers": 1, "drawer_box": "bought"});
+    let (commands, _) = build(&side).unwrap();
+    let names: Vec<&str> = (commands.iter())
+        .filter_map(|c| c.1["name"].as_str())
+        .collect();
+    assert!(
+        !names
+            .iter()
+            .any(|n| n.starts_with("Cabinet Drawer 1 Left slide")),
+        "{names:?}"
+    );
+    assert!(names
+        .iter()
+        .any(|n| n.starts_with("Cabinet Side L Drawer 1 Left slide 1 (")));
+    assert!(names.iter().any(|n| n.ends_with(", bought box)")));
+    // refused: an integrated front, runners in grooves or on strips
+    let integrated = json!({"drawers": 1, "drawer_box": "bought", "drawer_front": "integrated"});
+    assert!(build(&integrated).unwrap_err().contains("separate front"));
+    let wood = json!({"drawers": 1, "drawer_box": "bought", "slide_type": "wood"});
+    assert!(build(&wood).unwrap_err().contains("metal slides"));
+    assert!(build(&json!({"drawers": 1, "drawer_box": "glued"})).is_err());
+}
+
+#[test]
+fn the_metal_box_system_is_bought_at_its_standard_heights() {
+    let p = json!({"drawers": 3, "slide_type": "box_system"});
+    let (commands, _) = build(&p).unwrap();
+    let names: Vec<&str> = (commands.iter())
+        .filter_map(|c| c.1["name"].as_str())
+        .collect();
+    // no box front, nothing machined, bought
+    assert!(!names.contains(&"Cabinet Drawer 1 Box front"));
+    assert!(!names.contains(&"Cabinet Drawer 1 Bottom groove"));
+    assert!(names
+        .iter()
+        .any(|n| n.ends_with("(500 mm, metal box system, bought box)")));
+    // 7.7 mm in from each side; a side as high as the tallest standard height the room takes
+    let left = named(&commands, "Cabinet Drawer 1 Left");
+    assert_eq!(
+        left["corner"][0],
+        "Cabinet_thickness + 7.7 mm - Cabinet_width/2"
+    );
+    assert!(
+        left["height"].as_str().unwrap().ends_with(", 177 mm)"),
+        "{left}"
+    );
+    // LEGRABOX 500 mm: 37, 69, 261 and 293 mm; 38 mm over the foot, 10.4 mm under the box
+    let hole = named(
+        &commands,
+        "Cabinet Side L Drawer 1 Left slide 1 (500 mm, metal box system)",
+    );
+    assert!(
+        hole["base"][2]
+            .as_str()
+            .unwrap()
+            .ends_with(" - 10.4 mm + 38 mm"),
+        "{hole}"
+    );
+    assert!(names.contains(&"Cabinet Side L Drawer 3 slide 4"));
+    assert!(!names.contains(&"Cabinet Side L Drawer 3 slide 5"));
+    // the lowest box goes up 2.4 mm
+    assert!(
+        left["corner"][2].as_str().unwrap().ends_with(" + 2.4 mm"),
+        "{left}"
+    );
+    // any box board thickness; too low a front for the lowest height (N) is refused
+    assert!(
+        build(&json!({"drawers": 1, "slide_type": "box_system", "drawer_thickness": 18})).is_ok()
+    );
+    let low = json!({"drawers": 2, "slide_type": "box_system", "height": 220});
+    let error = build(&low).unwrap_err();
+    assert!(error.contains("too low for these runners"), "{error}");
 }

@@ -1401,3 +1401,56 @@ fn stock_lengths_longest_first_into_the_first_with_room() {
     // longer than the stock: as many lengths as cover it
     assert_eq!(stock_count(&[3300.0, 500.0], 3000.0, 4.0), 3);
 }
+
+#[test]
+fn a_bought_drawer_box_is_hardware_not_boards() {
+    let named =
+        |names: &[&str]| -> Vec<Value> { names.iter().map(|n| json!({"name": n})).collect() };
+    let design = json!({"timeline": named(&[
+        "A Side L Drawer 1 Left slide 1 (500 mm, metal box system)",
+        "A Side R Drawer 1 Right slide 1 (500 mm, metal box system, bought box)",
+        "A Side R Drawer 1 slide 2",
+        // a made box's hook hole says nothing of the kind
+        "A Drawer 2 Box back Right hook",
+        "A Side L Drawer 2 Left slide 1 (450 mm, undermount full extension)",
+    ])});
+    assert_eq!(
+        bought(&design),
+        [("A Drawer 1".to_string(), "metal box system".to_string())]
+    );
+    let board = |name: &str, max: [f64; 3]| json!({"name": name, "material": "Default", "bbox": {"min": [0, 0, 0], "max": max}});
+    let measure = json!({"bodies": [
+        board("A Side L", [18.0, 560.0, 720.0]),
+        board("A Drawer 1 Front", [596.0, 18.0, 300.0]),
+        board("A Drawer 1 Left", [12.0, 500.0, 177.0]),
+        board("A Drawer 1 Right", [12.0, 500.0, 177.0]),
+        board("A Drawer 1 Box back", [524.6, 12.0, 177.0]),
+        board("A Drawer 1 Bottom", [524.6, 476.0, 6.0]),
+        board("A Drawer 2 Left", [16.0, 450.0, 120.0]),
+    ]});
+    // the bought box's boards are left off the boards; the made box's stay
+    let params = json!({"_bought": ["A Drawer 1"]});
+    let list = cutlist(&measure, &BTreeMap::new(), false, &params).unwrap();
+    let csv = list["csv"].as_str().unwrap();
+    assert!(
+        !csv.contains("A Drawer 1 Left") && !csv.contains("Bottom"),
+        "{csv}"
+    );
+    assert!(
+        csv.contains("A Drawer 2 Left") && csv.contains("A Drawer 1 Front"),
+        "{csv}"
+    );
+    // and on the hardware list by its outside size, with its runners
+    let items = hardware(&measure, &BTreeMap::new(), &design);
+    let items: Vec<&str> = (items.as_array().unwrap().iter())
+        .filter_map(|i| i["item"].as_str())
+        .collect();
+    assert!(
+        items.contains(&"Drawer box, bought, metal box system, 548.6 x 177 x 500 mm"),
+        "{items:?}"
+    );
+    assert!(
+        items.contains(&"Drawer slide, metal box system, 500 mm, pair"),
+        "{items:?}"
+    );
+}

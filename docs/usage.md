@@ -265,9 +265,30 @@ needs them. Change one in Parameters and every cabinet's holes follow:
   with 3 mm behind it, or the one Edit picks. Its bottom sits 13 mm up, the back is notched
   35 mm in from each side and 13 mm high for the runner, with a 6 mm hole 10 mm deep for its
   rear hook beside each notch, and a runner model (12 x 14 mm) under each side. No holes in
-  the box or carcass sides. The sizes come from the makers' sheets and are not all confirmed:
-  check yours. Partial pulls out three quarters of the length, full all of it; the cut list
-  names them `Drawer slide, undermount full extension, 500 mm, pair`.
+  the box sides. Each carcass side is drilled for the runner's cabinet profile: 5 mm system
+  screw holes on the 32 mm line, 37 mm from the front of the opening and further back as
+  Blum's tables give them by length (TANDEM 560H for full, 37, 69 and 133 to 325 mm, and
+  563H at the inch lengths, 12 in 37, 69, 165 and 261 mm to 21 in 37, 69, 261 and 517 mm;
+  550H for partial, 37 and 133 to 389 mm), 37 mm over the runner's foot, which stands 14 mm
+  under the box's lower edge. The lowest box is raised 6 mm so its runners stand on the
+  bottom. The chipboard screws' places off the line are not drilled. The sizes come from
+  Blum's sheets.
+  Partial pulls out three quarters of the length, full all of it; the cut list names them
+  `Drawer slide, undermount full extension, 500 mm, pair`.
+- **Metal box system** (Slide type Metal box system, after Blum LEGRABOX): metal-sided
+  drawers on concealed runners, always bought (see Drawer box below). The box stands 7.7 mm
+  in from each carcass side, has no box front, and its sides are the tallest of the
+  system's heights the box's room takes (N 66.5, M 90.5, K 128.5, C 177 or F 241 mm; a front
+  too low for N is refused). It is as long as the runner, 270 to 650 mm, the longest that
+  fits the inside depth with 3 mm behind it. Each carcass side is drilled at 37 and 69 mm and
+  197 to 453 mm by length, 38 mm over the runner's foot and 14.6 mm over the underside of
+  the box's bottom, which stands 23.4 mm over the foot (the lowest box is raised 2.4 mm).
+- **Drawer box** (Woodwork settings, Drawer settings: Made by default): **Bought** draws the
+  boxes as before but cuts and drills nothing in them (no bottom groove, notches, hook holes,
+  finger joints or slide holes in their sides), leaves their boards off the cut list and
+  puts them on its hardware list by their outside size, such as `Drawer box, bought,
+  undermount full extension, 534 x 120 x 500 mm`. The carcass is still drilled for the
+  slides or runners. Not with an integrated front, dado runners or strip runners.
 - **Dado runners** (Slide type Dado runners, the drawer's bottom running in a groove, a dado, in each side): no slides, holes or models. The box stands 1 mm
   clear of each side on a bottom wider than it, whose edges run in a groove in each carcass
   side (`Name Side L runner 1` and on, front to back), as high as the bottom plus 1 mm of play
@@ -1031,8 +1052,8 @@ saw kerf and edge trim, and the **Prices** for its [cost estimate](#cost-estimat
 chosen, shown only for it: **Joint spacing**, **Joint edge distance**, **Dowel diameter**,
 **Dowel length**, **Dado depth**, **Biscuit size**, **Cam size**, **Cam bolt length**, **Pocket
 face**, **Finger width**, **Finger-joint the bottom too**; see [Joinery at build](#joinery-at-build)) and the hardware (**Hardware models**,
-**Hinge opening**: 95, 110 or 165 degrees, **Slide type**: partial, full, over-travel, dado runners, strip runners or undermount partial or full,
-**Slide position**: bottom, middle or top of the drawer box's side,
+**Hinge opening**: 95, 110 or 165 degrees, **Slide type**: partial, full, over-travel, dado runners, strip runners, undermount partial or full, or metal box system,
+**Slide position**: bottom, middle or top of the drawer box's side, **Drawer box**: made or bought,
 **Fastener models**; see [Hinges and slides](#hinges-and-slides)), **Drawer box joints** (none or finger joints) and **Drawer front** (separate or integrated with the box), and with strip runners **Strip thickness** and **Strip height**. The dialog starts at what is stored, or at the
 defaults (dowels inside and out, 250 mm apart, 50 from the edges, 8 x 35 mm dowels, models
 shown, 110 degrees, full extension). Every new cabinet takes them and remembers them: changing

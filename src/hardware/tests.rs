@@ -540,3 +540,47 @@ fn undermount_lengths_fit_the_inside_depth() {
     assert_eq!(travel("under_partial", 500.0), 375.0);
     assert_eq!(travel("under_full", 500.0), 500.0);
 }
+
+#[test]
+fn concealed_runners_are_screwed_where_blums_tables_say() {
+    // TANDEM 560H, 550H and LEGRABOX by nominal length; an inch length takes the row below
+    assert_eq!(runner_holes("under_full", 270.0), [37.0, 69.0, 133.0]);
+    assert_eq!(runner_holes("under_full", 400.0), [37.0, 69.0, 229.0]);
+    assert_eq!(
+        runner_holes("under_full", 600.0),
+        [37.0, 69.0, 261.0, 325.0]
+    );
+    assert_eq!(
+        runner_holes("under_full", 533.4),
+        [37.0, 69.0, 261.0, 517.0]
+    );
+    assert_eq!(
+        runner_holes("under_full", 381.0),
+        [37.0, 69.0, 165.0, 357.0]
+    );
+    assert_eq!(runner_holes("under_full", 228.6), [37.0, 69.0, 133.0]);
+    assert_eq!(runner_holes("under_partial", 450.0), [37.0, 165.0]);
+    assert_eq!(runner_holes("under_partial", 650.0), [37.0, 261.0, 389.0]);
+    assert_eq!(runner_holes("box_system", 270.0), [37.0, 69.0, 197.0]);
+    assert_eq!(runner_holes("box_system", 300.0), [37.0, 69.0, 261.0]);
+    assert_eq!(runner_holes("box_system", 650.0)[5], 453.0);
+    assert_eq!(
+        runner_holes("box_system", 600.0),
+        [37.0, 69.0, 261.0, 293.0, 357.0]
+    );
+    // every hole on the 32 mm system's line, 37 mm in
+    for kind in ["under_full", "under_partial", "box_system"] {
+        for length in [
+            250.0, 300.0, 381.0, 400.0, 450.0, 500.0, 533.4, 600.0, 650.0,
+        ] {
+            for at in runner_holes(kind, length) {
+                assert_eq!((at - 37.0) % 32.0, 0.0, "{kind} {length} {at}");
+                assert!(*at < length, "{kind} {length} {at}");
+            }
+        }
+    }
+    assert_eq!(box_system_height(100.0), ("M", 90.5));
+    assert_eq!(box_system_height(500.0), ("F", 241.0));
+    assert_eq!(box_system_length("auto", 503.0), Ok((500.0, "500 mm")));
+    assert_eq!(travel("box_system", 500.0), 500.0);
+}

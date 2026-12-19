@@ -105,12 +105,18 @@ pub struct Input<'a> {
     /// Dado and strip runners (#290): how far the false back stands in front of the box's back,
     /// in mm (its back face from the box's back end); 0 for none and on metal slides.
     pub false_back: f64,
-    /// Undermount slides (`slide_type` under_partial or under_full).
+    /// Undermount slides (`slide_type` under_partial or under_full), and the metal box system
+    /// (`box_system`), which runs on concealed runners too.
     pub under: bool,
     /// A face frame (`face_frame` yes): solid wood stiles, rails and mullions on the carcass's
     /// front edges, a panel thick, the overlay fronts in front of it. Its stiles' and rails'
     /// width in mm; `None` without one.
     pub face_frame: Option<f64>,
+    /// The metal box system (`slide_type` box_system, LEGRABOX): its drawers are always bought.
+    pub box_system: bool,
+    /// The drawer boxes are bought (`drawer_box` bought, and always on the box system): drawn
+    /// but not machined, and on the cut list as a box to buy, not as boards.
+    pub bought: bool,
     /// Finger joints at the drawer boxes' corners (`drawer_joints`, #131).
     pub box_fingers: bool,
     /// The box's own front board is the drawer front (`drawer_front` integrated, #163).
@@ -262,6 +268,21 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         Some("integrated") => true,
         _ => return Err("drawer_front must be separate or integrated".into()),
     };
+    // Bought drawer boxes (`drawer_box`): made elsewhere, so nothing is cut or drilled in them
+    // here; the box system's always are. Absent is made, as before.
+    let box_system = kind_of == "box_system";
+    let bought = box_system
+        || match p.get("drawer_box").and_then(Value::as_str) {
+            None | Some("made") => false,
+            Some("bought") => true,
+            _ => return Err("drawer_box must be made or bought".into()),
+        };
+    check(
+        !(bought && integrated && drawers > 0.0),
+        "a bought drawer box needs a separate front: set Drawer front to Separate",
+    )?;
+    // a bought box comes jointed as it is: no finger joints cut here
+    let box_fingers = box_fingers && !bought;
     // the slides' screws go 8 mm into the box's sides (`HW_box_screw_depth`)
     check(
         (10.0..=25.0).contains(&box_t[0]) && (3.0..=19.0).contains(&box_t[1]),
@@ -739,6 +760,27 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         }),
         "the drawer fronts are too low for that grip gap: a drawer box would be under 50 mm",
     )?;
+    // Concealed runners and the box system: the lowest box is raised until its runners' feet
+    // stand on the board under it (`hardware::runner_foot`, `drawers`), and the box system's
+    // boxes are at least its lowest height (N).
+    let concealed = kind_of.starts_with("under_") || kind_of == "box_system";
+    let raise = match concealed {
+        true => (crate::hardware::runner_foot(kind_of)[0] - BOX_CLEAR).max(0.0),
+        false => 0.0,
+    };
+    let least_box = match kind_of == "box_system" {
+        true => crate::hardware::BOX_SYSTEM_HEIGHTS[0].1,
+        false => 50.0,
+    };
+    let room = lowest_drawer - 2.0 * lift_mm - raise;
+    check(
+        !concealed || drawers == 0.0 || room >= least_box - 1e-6,
+        &format!(
+            "the drawer fronts are too low for these runners: the lowest box would be {}, under the {} it needs",
+            kit.length(room.max(0.0)),
+            kit.length(least_box)
+        ),
+    )?;
     let hinge_right = match p
         .get("door_hinge")
         .and_then(Value::as_str)
@@ -943,9 +985,13 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
     )?;
     // Undermount (Blum's rule): the box 42 mm narrower inside than the opening, which leaves
     // room for sides of 16 mm at most; the box as long as the slide, which fits the inside.
-    let under = kind_of.starts_with("under_");
+    let under = kind_of.starts_with("under_") || box_system;
     check(
-        !under || drawers == 0.0 || box_t[0] <= 16.0,
+        !(bought && wood && drawers > 0.0),
+        "bought drawer boxes need metal slides or runners, not dado or strip runners",
+    )?;
+    check(
+        !under || box_system || drawers == 0.0 || box_t[0] <= 16.0,
         "undermount slides need drawer box sides of 16 mm or less",
     )?;
     // The false back (#258, #290): 0 for none, else clear of the box's back, and leaving the
@@ -973,12 +1019,13 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
     let field = field.unwrap_or("auto");
     let slide = match (drawers > 0.0 && !wood, under) {
         (true, false) => crate::hardware::slide_length(field, kit.unit, box_d)?,
+        (true, true) if box_system => crate::hardware::box_system_length(field, shelf_d)?,
         (true, true) => crate::hardware::under_length(field, kit.unit, shelf_d)?,
         (false, _) => (0.0, ""),
     };
     let named = crate::hardware::SLIDE_TYPES.iter().find(|t| t.0 == kind_of);
     let named = named
-        .ok_or("slide_type must be partial, full, over, wood, strips, under_partial or under_full")?
+        .ok_or("slide_type must be partial, full, over, wood, strips, under_partial, under_full or box_system")?
         .1;
     // A wooden runner has no stop: the drawer comes out two thirds of its box's depth.
     let travel = match wood {
@@ -1004,6 +1051,7 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         // ponytail: the dado runners' grooves still run out at the front (#261, open): the
         // design that closes them gives the dado its own box width, and this arm with it.
         (_, true, _) | (true, _, _) => inner_w - 2.0 * play,
+        (_, _, true) if box_system => inner_w - 2.0 * crate::hardware::BOX_SYSTEM_GAP,
         (_, _, true) => inner_w - 42.0 + 2.0 * box_t[0],
         _ => inner_w - 2.0 * SLIDE,
     };
@@ -1104,6 +1152,8 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         pitches,
         false_back,
         under,
+        box_system,
+        bought,
         box_fingers,
         integrated,
         stack,
