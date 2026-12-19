@@ -10,6 +10,7 @@ mod doors;
 mod drawers;
 mod face_frame;
 mod input;
+mod rollouts;
 
 use crate::fittings::{
     self, PinRows, CLIP, HANDLE_D, LEG_INSET, PIN_SETBACK, PITCH, STRIP, STRIP_SETBACK,
@@ -69,6 +70,8 @@ struct Cabinet<'a> {
     erail: Option<String>,
     /// What a worktop's torsion box (#380) adds, off on every other cabinet (`Inside`).
     inside: Inside,
+    /// The rollouts' box height (`rollouts`), a parameter while there are rollouts.
+    erh: Option<String>,
 }
 
 /// Internal options a worktop's torsion box (#380) passes, not dialog fields; off by default,
@@ -539,6 +542,20 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
             ([z0, high, format!("{door_h} - {stack}")], low, Some(rail))
         }
     };
+    // A parameter while there are rollouts; one an edit took away goes to 0 (as the drawer
+    // height), so the next edit does not take it up again.
+    let erh = match input.rollouts > 0.0 {
+        true => Some(parameter(
+            "rollout_height",
+            input.rollout_h,
+            "rollout box height",
+        )),
+        false if kit.has("rollout_height") => {
+            parameter("rollout_height", 0.0, "rollout box height");
+            None
+        }
+        false => None,
+    };
     // The cabinet stands on Z = 0, centred on the origin, so the view orbits around it.
     kit.centre(&ew, &ed);
     // Where a neighbour stands: the two back corners.
@@ -579,11 +596,13 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
         edh,
         erail,
         inside,
+        erh,
     };
     let pins = cabinet.carcass(); // holes, run after the panels exist
     doors::build(&cabinet);
     drawers::build(&cabinet);
     face_frame::build(&cabinet);
+    rollouts::build(&cabinet);
     // the joints before the pin rows: a cut into a board full of pin holes is slow
     let mut drill = cabinet.joinery.finish();
     drill.extend(pins);
@@ -654,7 +673,15 @@ impl Cabinet<'_> {
         let s = input.shelves as u32;
         let bottom_top = format!("{epl} + {et}");
         let (ebase, ezone) = self.shelf_zone();
-        let egap = format!("(({ezone} - {s}*{et}) / {})", s + 1); // between shelves
+        // between shelves; over rollouts the same gap over each tray and each shelf, the
+        // shelves over the trays (`rollouts`)
+        let (egap, elift) = match self.rollout_gap() {
+            Some((gap, pitch)) => {
+                let r = input.rollouts as u32;
+                (gap.clone(), format!("{r}*{pitch} - {gap} + "))
+            }
+            None => (format!("(({ezone} - {s}*{et}) / {})", s + 1), String::new()),
+        };
         let elast = fittings::top_pin_row(&ezone);
 
         // Rails at the top instead of a top (`top` rails, #282): a worktop goes over them.
@@ -885,7 +912,7 @@ impl Cabinet<'_> {
             let mut ends: [Vec<Joint>; 2] = Default::default();
             for i in 0..s {
                 // Height over the bottom panel: evenly spaced, or on the nearest row of pins.
-                let mut over = format!("{egap}*{} + {et}*{i}", i + 1);
+                let mut over = format!("{elift}{egap}*{} + {et}*{i}", i + 1);
                 if input.pins {
                     over = fittings::on_pin_row(&over, &elast);
                 }
@@ -1447,6 +1474,24 @@ impl Cabinet<'_> {
             ),
             None => (bottom_top, ech.clone()),
         }
+    }
+
+    /// With rollouts (`erh`): the gap over each tray and each shelf, which share the shelf
+    /// zone's height evenly with the lowest tray on its floor, and a tray's pitch (its runner's
+    /// foot, its box and the gap over it).
+    fn rollout_gap(&self) -> Option<(String, String)> {
+        let erh = self.erh.as_ref()?;
+        let (_, ezone) = self.shelf_zone();
+        let (n, s, et) = (
+            self.input.rollouts as u32,
+            self.input.shelves as u32,
+            &self.et,
+        );
+        let foot = mm(crate::hardware::runner_foot(self.input.rollout_kind)[0]);
+        let tray = format!("({erh} + {foot})");
+        let gap = format!("(({ezone} - {n}*{tray} - {s}*{et}) / {})", n + s);
+        let pitch = format!("({tray} + {gap})");
+        Some((gap, pitch))
     }
 
     /// The left face of compartment `cell`.

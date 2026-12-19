@@ -147,7 +147,21 @@ pub struct Input<'a> {
     pub slide_type: (&'a str, f64),
     /// Where the slide sits on the drawer box's side (#279): `bottom`, `middle` or `top`.
     pub slide_position: &'a str,
+    /// Rollouts: trays on concealed runners behind the doors, stacked from the floor of the
+    /// door opening (`rollouts`), each box `rollout_h` mm high.
+    pub rollouts: f64,
+    pub rollout_h: f64,
+    /// The rollouts' runners: `under_full` or `under_partial` (`hardware::SLIDE_TYPES`), and
+    /// their length in mm and with its unit, the longest the depth behind the set-back takes.
+    pub rollout_kind: &'static str,
+    pub rollout_slide: (f64, &'static str),
 }
+
+/// How far a rollout's box stands behind the front of the opening, in mm: clear of the
+/// doors' hinges and of a door's back.
+pub const ROLLOUT_SETBACK: f64 = 10.0;
+/// A rollout's box height with Rollout height 0 (Auto): 100 mm, or 4 in in an inch design.
+pub const ROLLOUT_H: [f64; 2] = [100.0, 101.6];
 
 /// The lowest drawer front height but 0 (Auto), in mm: the smallest a drawer box fits behind.
 pub const MIN_DRAWER_FRONT: f64 = 100.0;
@@ -1023,6 +1037,47 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         (true, true) => crate::hardware::under_length(field, kit.unit, shelf_d)?,
         (false, _) => (0.0, ""),
     };
+    // Rollouts (trays behind the doors): on the cabinet's concealed runners, or full extension
+    // ones for any other slide type; in the door opening, a cabinet with no dividers.
+    let rollouts = num(p, "rollouts", 0.0)?;
+    check(
+        (0.0..=6.0).contains(&rollouts) && rollouts.fract() == 0.0,
+        "rollouts must be 0 to 6",
+    )?;
+    let rollout_h = match size("rollout_height", 0.0)? {
+        0.0 => ROLLOUT_H[usize::from(kit.unit == "in")],
+        h => h,
+    };
+    let rollout_kind = match kind_of {
+        "under_partial" => "under_partial",
+        _ => "under_full",
+    };
+    let rollout_slide = match rollouts > 0.0 {
+        true => {
+            check(
+                dividers == 0.0,
+                "rollouts need a cabinet without dividers: set Dividers to 0",
+            )?;
+            check(
+                drawers == 0.0 || mixed,
+                "rollouts go behind doors: a cabinet of drawers has no room for them",
+            )?;
+            check(
+                (50.0..=400.0).contains(&rollout_h),
+                "a rollout's height must be 50 to 400 mm (2 to 16 in), or 0 for Auto",
+            )?;
+            // each its runner's foot under the box, and a gap over it as over a shelf
+            let foot = crate::hardware::runner_foot(rollout_kind)[0];
+            let used = rollouts * (rollout_h + foot) + shelves * t;
+            check(
+                (clear_h - used) / (rollouts + shelves) >= 20.0,
+                "the rollouts and shelves do not fit the height: fewer or lower rollouts, or fewer shelves",
+            )?;
+            crate::hardware::under_length("auto", kit.unit, shelf_d - ROLLOUT_SETBACK)
+                .map_err(|e| format!("rollouts: {e}"))?
+        }
+        false => (0.0, ""),
+    };
     let named = crate::hardware::SLIDE_TYPES.iter().find(|t| t.0 == kind_of);
     let named = named
         .ok_or("slide_type must be partial, full, over, wood, strips, under_partial, under_full or box_system")?
@@ -1080,6 +1135,12 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         "yes" => Some(size("face_frame_width", FACE_FRAME_W)?),
         _ => return Err("face_frame must be yes or no".into()),
     };
+    // ponytail: a rollout behind a face frame needs its runners brought out past the stiles
+    // (spacers or brackets), which are not made yet: refused, as the shop's Pytha wizard does.
+    check(
+        face_frame.is_none() || rollouts == 0.0,
+        "rollouts are not made behind a face frame yet: set Face frame to No, or Rollouts to 0",
+    )?;
     if let Some(fw) = face_frame {
         check(
             !inset,
@@ -1154,6 +1215,10 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         under,
         box_system,
         bought,
+        rollouts,
+        rollout_h,
+        rollout_kind,
+        rollout_slide,
         box_fingers,
         integrated,
         stack,
