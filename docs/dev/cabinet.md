@@ -722,6 +722,21 @@ divide the width as the doors do; inset ones fill their compartment. The Drawers
 and strip runners (no grooves or strips on the dividers), bottom rails, and `sizing: drawer`.
 The stack and its fitting are per row, unchanged.
 
+## Aluminum frame doors (Element Designs, custom only)
+
+`front_style` aluminum (`alu::parse`, with `alu_profile`, `alu_finish`, `alu_insert` from Woodwork
+settings) gives `Input::alu`; `Cabinet::front` then draws a door with `alu::front` and the drawer
+fronts stay slab (`fittings::frame` is `None`). The four bars are `kit.model` boxes, so
+`hardware::is_model` (through `alu::is_bar`) hides them from every measure and they take no
+board material; the insert is a ` glass` body, so the boards list leaves it out, and its name
+`<door> <profile> <finish> <insert> glass` is the order: `cutlist::hardware` reads it with
+`alu::insert` and writes `alu::order` and the hinge count instead of a glass line. `doors::build`
+puts the cups at `alu::cups` (3-1/2 in from the ends, `alu::hinges` of them, off the pins' grid)
+and drills only the plates; no cup, hinge model or handle in the door. The numbers are from
+Element's AF Doors technical manual v3.26, as the shop's Pytha wizard has them. Limits:
+`ponytail:` comments in `alu` and `doors` (AF017's insert depth assumed, leather's weight
+assumed, inset doors per compartment weighed as shared, hinges not modelled, corner doors flat).
+
 ## Rules moved from CLAUDE.md: hinges, links, remembered values
 
 - **A hinge follows the parameters.** `Kit::hinge` makes the hinge line twice, as a

@@ -1,6 +1,7 @@
 //! Woodworking plugin for SolidCraft. The modules are plain Rust that turn parameters into
 //! app commands, so `cargo test` covers them; only `guest` touches the wasm bindings.
 
+mod alu;
 mod base;
 mod cabinet;
 mod corner;

@@ -536,12 +536,16 @@ pub fn grooves<'a>(
     let style = p.get("front_style").and_then(Value::as_str);
     let shape = p.get("groove_shape").and_then(Value::as_str);
     let (style, shape) = match (style.unwrap_or("flat"), shape.unwrap_or("square")) {
-        ("flat" | "shaker" | "glass", _) => return Ok(None),
+        ("flat" | "shaker" | "glass" | "aluminum", _) => return Ok(None),
         (s @ ("vertical" | "horizontal"), g @ ("square" | "round" | "v")) => (s, g),
         ("vertical" | "horizontal", _) => {
             return Err("groove_shape must be square, round or v".into())
         }
-        _ => return Err("front_style must be flat, vertical, horizontal, shaker or glass".into()),
+        _ => {
+            return Err(
+                "front_style must be flat, vertical, horizontal, shaker, glass or aluminum".into(),
+            )
+        }
     };
     let [spacing, depth] = [size("groove_spacing", 50.0)?, size("groove_depth", 3.0)?];
     let most = if doors { t - CUP_DEPTH - 1.0 } else { t / 2.0 };

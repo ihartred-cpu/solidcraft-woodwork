@@ -59,6 +59,9 @@ pub struct Input<'a> {
     pub frame: Option<[f64; 2]>,
     /// Glass doors (`front_style` glass): the frame round a pane; drawer fronts get a panel.
     pub glass: bool,
+    /// Element Designs aluminum frame doors (`front_style` aluminum, `alu`): drawer fronts stay
+    /// slab.
+    pub alu: Option<crate::alu::Alu>,
     /// The drawer fronts take the frame (Shaker or glass): every one tall and wide enough for
     /// it (`fittings::framed`), and not integrated.
     pub framed_drawers: bool,
@@ -738,6 +741,15 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         true => crate::fittings::frame(p, size, t, smallest, drawers > 0.0)?,
         false => None,
     };
+    // ponytail: inset doors one to a compartment are sized as if they shared the width.
+    let alu = match doors > 0.0 {
+        true => crate::alu::parse(p, door_w, door_h)?,
+        false => None,
+    };
+    check(
+        alu.is_none() || !matches!(door_handles, "grip" | "groove"),
+        "an aluminum frame door has no grip edge or finger groove: set Door handles to None, Knob or Pull",
+    )?;
     let handle_at = crate::fittings::handle_position(p)?;
     let low = if drawer_h > 0.0 {
         front_h.min(drawer_h)
@@ -1214,6 +1226,7 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         grooves,
         frame,
         glass,
+        alu,
         framed_drawers,
         grip_gap,
         hinge_right,

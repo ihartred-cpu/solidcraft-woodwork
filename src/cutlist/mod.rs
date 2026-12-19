@@ -443,6 +443,7 @@ pub fn hardware(measure: &Value, local: &BTreeMap<String, [f64; 3]>, design: &Va
     }
     // glass doors' panes by size, the two longer sides of each pane's box (or its own size)
     let mut panes: BTreeMap<String, u64> = BTreeMap::new();
+    let (mut doors, mut alu_hinges): (BTreeMap<String, u64>, u64) = (BTreeMap::new(), 0);
     let all = measure["bodies"].as_array().into_iter().flatten();
     for pane in all.filter(|b| crate::fittings::is_glass(b["name"].as_str().unwrap_or(""))) {
         let side = |i: usize| {
@@ -454,6 +455,16 @@ pub fn hardware(measure: &Value, local: &BTreeMap<String, [f64; 3]>, design: &Va
         };
         // a pane standing open is sized in its own component, as a turned board is (`turned`)
         let name = pane["name"].as_str().unwrap_or_default();
+        // an aluminum frame door's insert comes with the door: the door's order line instead,
+        // sized from it upright (its height along Z, its width the longer of X and Y)
+        if let Some((_, profile, finish, insert)) = crate::alu::insert(name) {
+            let s = (local.get(name).copied()).unwrap_or([side(0), side(1), side(2)]);
+            let (iw, ih) = (s[0].max(s[1]), s[2]);
+            let (item, n) = crate::alu::order(profile, finish, insert, iw, ih);
+            *doors.entry(item).or_default() += 1;
+            alu_hinges += n as u64;
+            continue;
+        }
         let mut sides = (local.get(name).copied()).unwrap_or([side(0), side(1), side(2)]);
         sides.sort_by(|a, b| b.total_cmp(a));
         let item = format!(
@@ -505,6 +516,14 @@ pub fn hardware(measure: &Value, local: &BTreeMap<String, [f64; 3]>, design: &Va
             .into_iter()
             .map(|(item, qty)| json!({"item": item, "qty": qty})),
     );
+    list.extend(
+        doors
+            .into_iter()
+            .map(|(item, qty)| json!({"item": item, "qty": qty})),
+    );
+    if alu_hinges > 0 {
+        list.push(json!({"item": crate::alu::HINGE, "qty": alu_hinges}));
+    }
     // after the hinges
     let hinge = |h: &&Value| {
         h["item"]

@@ -2233,6 +2233,10 @@ impl Cabinet<'_> {
     /// cabinet has them and `framed`; with glass fronts a pane instead of the panel. Its back face
     /// towards +y; `main_low`: `<body>` is the left stile.
     fn front(&self, body: &str, lo: [&str; 3], size: [&str; 3], main_low: bool, framed: bool) {
+        // a door bought in an aluminum frame (`alu`), drawn and not cut; drawer fronts stay slab
+        if let Some(alu) = self.input.alu.as_ref().filter(|_| framed) {
+            return crate::alu::front(self.kit, body, lo, size, alu);
+        }
         let at = |x: &str, y: &str, z: &str| self.kit.at(x, y, z);
         let frame = self.eframe.as_ref().filter(|_| framed);
         let glass = self.input.glass;
