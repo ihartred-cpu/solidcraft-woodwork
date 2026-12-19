@@ -4629,3 +4629,57 @@ fn a_runner_pitch_keeps_its_rules_without_drawers_and_in_inches() {
     let (_, summary) = build(&p).unwrap();
     assert_eq!(summary["drawer_stack"][0]["front"], 278.0);
 }
+
+#[test]
+fn side_by_side_drawers_stand_between_dividers() {
+    // #459: one divider, two columns of three drawers, the same stack in each
+    let p = json!({"drawers": 3, "dividers": 1});
+    let (commands, _) = build(&p).unwrap();
+    assert!(has(&commands, "Cabinet Divider 1"));
+    for row in 1..=3 {
+        for column in 1..=2 {
+            assert!(has(
+                &commands,
+                &format!("Cabinet Drawer {row}.{column} Front")
+            ));
+            assert!(has(
+                &commands,
+                &format!("Cabinet Drawer {row}.{column} Left")
+            ));
+        }
+    }
+    assert!(!has(&commands, "Cabinet Drawer 1 Front"));
+    // overlay fronts share the width, the gap between them on the divider
+    let front = named(&commands, "Cabinet Drawer 1.2 Front");
+    let x = front["corner"][0].as_str().unwrap();
+    assert!(x.contains("/ 2) + Cabinet_reveal) * 1"), "{x}");
+    // the box in its compartment, the slides screwed into the divider
+    let left = named(&commands, "Cabinet Drawer 1.2 Left");
+    let x = left["corner"][0].as_str().unwrap();
+    assert!(x.contains("Cabinet_thickness) * 1 + HW_slide_t"), "{x}");
+    assert!(has(&commands, "Cabinet Divider 1 Drawer 1.2 slide 1"));
+    assert!(has(&commands, "Cabinet Divider 1 Drawer 1.1 slide 1"));
+    assert!(has(&commands, "Cabinet Side R Drawer 1.2 slide 1"));
+    assert!(!has(&commands, "Cabinet Side R Drawer 1.1 slide 1"));
+    // the divider joined to the bottom and the top
+    // inset: each front in its own compartment; undermount slides too
+    let p = json!({"drawers": 2, "dividers": 2, "fronts": "inset", "slide_type": "under_full"});
+    let (commands, _) = build(&p).unwrap();
+    assert!(has(&commands, "Cabinet Drawer 2.3 Front"));
+    let front = named(&commands, "Cabinet Drawer 2.3 Front");
+    assert!(front["length"]
+        .as_str()
+        .unwrap()
+        .contains("- 2*Cabinet_reveal"));
+    // not on wooden runners, nor sized by the drawer's inside; beside doors no dividers
+    let e = build(&json!({"drawers": 2, "dividers": 1, "slide_type": "wood"})).unwrap_err();
+    assert!(e.contains("metal slides"), "{e}");
+    let (commands, _) = build(&json!({"drawers": 1, "doors": 2, "dividers": 1})).unwrap();
+    assert!(!has(&commands, "Cabinet Divider 1"));
+    // ponytail: a divider stands on the bottom board, not on bottom rails
+    let e = build(&json!({"drawers": 2, "dividers": 1, "bottom": "rails"})).unwrap_err();
+    assert!(e.contains("bottom board"), "{e}");
+    // too narrow a compartment
+    let e = build(&json!({"drawers": 2, "dividers": 3, "width": 400})).unwrap_err();
+    assert!(e.contains("narrow") || e.contains("small"), "{e}");
+}

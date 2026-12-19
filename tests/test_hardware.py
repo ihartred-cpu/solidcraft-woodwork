@@ -491,3 +491,23 @@ def test_pilaster_strips_clear_the_hinge_plates(approval):
         assert plates and len(posts) >= 4, (name, sorted(every))
         clash = [(p, s) for p in plates for s in posts if not apart(p, s)]
         assert not clash, (name, clash)
+
+
+def test_side_by_side_drawers(approval):
+    # #459: a divider from the bottom to the top, confirmat into both, and two columns of
+    # drawers on slides screwed into it and into the sides; each box clear of the divider by a
+    # slide's thickness, the fronts meeting over it; the cut list counts a slide pair a drawer.
+    results = designed(approval, {"joints": "none", "joints_inner": "confirmat"}, [
+        plugin(approval, "cabinet", {"drawers": 2, "dividers": 1}), MEASURE,
+        plugin(approval, "cutlist")])
+    box = boxes(results[1])
+    divider = box["Cabinet Divider 1"]
+    assert divider[2] == box["Cabinet Bottom"][5] and divider[5] == box["Cabinet Top"][2], divider
+    left, right = box["Cabinet Drawer 1.1 Right"], box["Cabinet Drawer 1.2 Left"]
+    assert round(divider[0] - left[3], 3) == 12.7 and round(right[0] - divider[3], 3) == 12.7, (left, right)
+    f1, f2 = box["Cabinet Drawer 1.1 Front"], box["Cabinet Drawer 1.2 Front"]
+    assert f1[3] < f2[0] and divider[0] - 1 < (f1[3] + f2[0]) / 2 < divider[3] + 1, (f1, f2, divider)
+    body = next(b for b in results[1]["bodies"] if b["name"] == "Cabinet Divider 1")
+    assert body["face_types"]["cylinder"] >= 8, body
+    hardware = {h["item"]: h["qty"] for h in results[2]["result"]["hardware"]}
+    assert hardware.get("Drawer slide, full extension, 500 mm, pair") == 4, hardware

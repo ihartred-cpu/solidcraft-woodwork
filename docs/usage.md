@@ -62,9 +62,9 @@ component can hold its cabinets.
 | **Wall mount** (the cleat's height and thickness in Woodwork settings) | How the cabinet hangs on the wall: none, a French cleat, a hanging rail or a steel rail. See [Wall mount](#wall-mount). |
 | **Top** | A full top board, or top rails for a cabinet under a worktop: see [Top](#top-and-bottom-rails). Auto (the default) gives a floor cabinet top rails, one with a wall mount a full top. |
 | **Bottom** | A full bottom board, or bottom rails on a cabinet with only drawers: see [Bottom](#top-and-bottom-rails). The field shows only then, and bottom rails need Plinth No. |
-| **Dividers** | Vertical dividers, splitting the inside into equal compartments, each with the same shelves. |
+| **Dividers** | Vertical dividers, splitting the inside into equal compartments, each with the same shelves. In a cabinet of drawers they make side-by-side drawers: see [Side-by-side drawers](#side-by-side-drawers). |
 | **Shelves** | Shelves in each compartment, evenly spaced. |
-| **Drawers** | Or changed one at a time, each its own height and kind: see [Drawers](#drawers). Drawers with fronts and boxes sized for 12.7 mm ball-bearing slides, drilled for them (see [Hinges and slides](#hinges-and-slides)). Alone they fill the front and the cabinet has no shelves. With one or two doors they sit above or below the doors (**Drawers at**), with a fixed rail (`Name Rail`) between the sides behind the gap between the drawers and the doors, and the shelves on the doors' side of it; with inset fronts the rail stands a panel back, behind them. Not with dividers: with drawers the dialog hides Dividers. |
+| **Drawers** | Or changed one at a time, each its own height and kind: see [Drawers](#drawers). Drawers with fronts and boxes sized for 12.7 mm ball-bearing slides, drilled for them (see [Hinges and slides](#hinges-and-slides)). Alone they fill the front and the cabinet has no shelves. With one or two doors they sit above or below the doors (**Drawers at**), with a fixed rail (`Name Rail`) between the sides behind the gap between the drawers and the doors, and the shelves on the doors' side of it; with inset fronts the rail stands a panel back, behind them. Beside doors, not with dividers: the dialog hides Dividers then. A cabinet of drawers takes dividers for side-by-side drawers. |
 | **Drawer front height** | 0 is Auto: 150 mm beside doors, all alike for drawers only. Otherwise at least 100 mm (4 in; more with boards thicker than 16 mm beside doors, as the box needs room), and a lower value is refused with a message that names the minimum. With doors: the height of each drawer front. Drawers only: the top drawer's front, and the others share what is left equally (a lower top drawer, deeper ones below). Typical: 150 mm beside doors, 140 mm for the top of a stack. In the dialog's units. Once used it is the design parameter `Name_drawer_height`: change it in Parameters and the fronts, doors and rail follow. Going back to all alike (or 150 mm) is done with an Edit, not by setting the parameter to 0. |
 | **Size by**, **Drawer inside width** and **depth** | With drawers: Outside or Drawer inside. See [Size by drawer inside](#size-by-drawer-inside). |
 | **Drawers at** | With doors too: Top puts the drawers at the top and the doors below them, Bottom the drawers at the bottom on the plinth and the doors above. |
@@ -175,6 +175,20 @@ inset door swings out of the opening clear of the side.
 
 The cabinet is grounded so they have something fixed to open against; unground it to move
 it. A cabinet placed against another is held to that one instead.
+
+### Side-by-side drawers
+
+A cabinet of drawers (no doors) with **Dividers** has its drawers side by side: each divider
+runs from the bottom to the top, joined to both by Joinery inside (confirmat, dowels...), and
+each compartment, all the same width, has the same stack of drawers. The drawers are named by
+row and column, `Name Drawer 2.1` the second row's left one. Overlay fronts share the
+cabinet's width, each gap between them over a divider; inset fronts each fill their own
+compartment. Each box is sized for its compartment and its slides are screwed into the side or
+the divider beside it, so the cut list counts a slide pair for each drawer.
+[Drawers](#drawers) changes a whole row: pick any drawer of it.
+
+Side by side, the drawers need metal slides (side-mount or undermount: the dividers have no
+grooves or strips for runners), a bottom board (not bottom rails), and Size by Outside.
 
 ### Hinges and slides
 

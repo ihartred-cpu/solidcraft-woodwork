@@ -3387,7 +3387,7 @@ pub fn dialog(entry: &str, values: &Value, run: Run) -> Result<Value, String> {
             return Ok(json!({}));
         };
         let n: Option<usize> = (body.strip_prefix(&format!("{cabinet} Drawer ")))
-            .and_then(|rest| rest.split(' ').next()?.parse().ok());
+            .and_then(|rest| rest.split([' ', '.']).next()?.parse().ok());
         let Some(n) = n else {
             return Ok(json!({"action": {"default": "top"}}));
         };
@@ -3397,7 +3397,9 @@ pub fn dialog(entry: &str, values: &Value, run: Run) -> Result<Value, String> {
         let (front, kind) = match kept["front"].as_f64() {
             Some(mm) => (mm, kept["kind"].as_str().unwrap_or("box")),
             None => {
-                let fronts = [" Front", " Box front"].map(|f| format!("{cabinet} Drawer {n}{f}"));
+                // side by side (#459) the row's first column, `Drawer <n>.1`
+                let fronts = [" Front", " Box front", ".1 Front", ".1 Box front"]
+                    .map(|f| format!("{cabinet} Drawer {n}{f}"));
                 let found = names["bodies"]
                     .as_array()
                     .into_iter()
