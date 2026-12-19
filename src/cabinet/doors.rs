@@ -52,7 +52,12 @@ pub fn build(cabinet: &Cabinet) {
     // the drawers.
     // On the pin rows' grid, so that each plate's two screw holes go into the system holes.
     let (base, _) = cabinet.shelf_zone();
-    let cups = hardware::cups(z0, z1, door_h_mm, &base);
+    // Aluminum frame doors (`alu`): Element's cups, which the vendor machines; no holes in them.
+    let alu = cabinet.input.alu.as_ref();
+    let cups = match alu {
+        Some(alu) => crate::alu::cups(z0, z1, alu.hinges),
+        None => hardware::cups(z0, z1, door_h_mm, &base),
+    };
     let floor = fittings::floor_unit(plinth, d);
     let handle_z = fittings::handle_height(handles, handle_at, z0, z1, door_h_mm, floor);
     let grip_top = fittings::grip_on_top(handle_at, floor);
@@ -90,14 +95,18 @@ pub fn build(cabinet: &Cabinet) {
             (false, false) if !double => hardware::HALF_OVERLAY,
             (false, _) => 0.0,
         };
-        hardware::cup_holes(kit, &part, at, [[0, -1, 0], toward], Some(crank), &cups);
-        // The handle is on the side away from the hinges.
-        let edge = fittings::handle_edge(cabinet.eframe.as_ref());
-        let handle_x = match left {
-            true => format!("{x0} + {door_w} - {edge}"),
-            false => format!("{x0} + {edge}"),
-        };
-        cabinet.handle(&part, &handle_x, &handle_z, 2);
+        // ponytail: an aluminum frame door's hinges are not modelled, and its handle holes are
+        // given with the order, not drilled.
+        if alu.is_none() {
+            hardware::cup_holes(kit, &part, at, [[0, -1, 0], toward], Some(crank), &cups);
+            // The handle is on the side away from the hinges.
+            let edge = fittings::handle_edge(cabinet.eframe.as_ref());
+            let handle_x = match left {
+                true => format!("{x0} + {door_w} - {edge}"),
+                false => format!("{x0} + {edge}"),
+            };
+            cabinet.handle(&part, &handle_x, &handle_z, 2);
+        }
         cabinet.grooves(&part, [&x0, efront, &gz], [&door_w, et, &gh]);
         cabinet.grip(&part, [&x0, efront, &gz], [&door_w, et, &gh], grip_top);
         // The hinge: turning outwards up to `hinge_angle` (110 degrees by default) about the

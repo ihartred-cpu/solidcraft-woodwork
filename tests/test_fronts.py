@@ -816,6 +816,37 @@ def test_glass_doors(approval):
     assert {"item": "Glass, 4 mm, 492 x 253 mm", "qty": 4} in bought, bought
 
 
+def test_aluminum_frame_doors(approval):
+    # Element Designs AF016 (custom): one 596 x 716 door as four 20.5 x 21 mm bars, its back
+    # where a board door's is (y -282), so 3 mm proud; a 4 mm insert 1/2 in less than the door,
+    # 9.5 mm behind the back, in a channel cut out of the bars. No cup or handle hole in it, the
+    # plates on Side L 3-1/2 in from its ends. The cut list orders the door and its hinges: no
+    # board, no glass line, no cup hinge.
+    made = plugin(approval, "cabinet", {"name": "A", "doors": 1, "handles": "knob", "door_handles": "knob",
+                                        "front_style": "aluminum"})
+    results = cli([made, MEASURE, plugin(approval, "cutlist")], "--save", str(ROOT / "dist" / "aluminum-doors.sc"))
+    box, m = boxes(results[1]), results[1]
+    assert box["A Door alu stile L"] == [-298, -303, 2, -277.5, -282, 718], box["A Door alu stile L"]
+    insert = [round(v, 2) for v in box["A Door AF016 gunmetal satin glass"]]
+    assert insert == [-291.65, -291.5, 8.35, 291.65, -287.5, 711.65], insert
+    pane = next(b for b in m["bodies"] if b["name"] == "A Door AF016 gunmetal satin glass")
+    assert pane["material"] == "Glass", pane
+    rail = volume(m, "A Door alu rail top")
+    expected = 555 * 21 * 20.5 - 555 * 4 * 14.15
+    assert abs(rail - expected) < 1, (rail, expected)
+    assert not any("cylinder" in b.get("face_types", {}) for b in m["bodies"] if b["name"].startswith("A Door")), m
+    # two plates, each two screws, the lower one's 88.9 mm over the door's bottom
+    assert cylinders(m, "A Side L") >= 4, cylinders(m, "A Side L")
+    cut = results[2]["result"]
+    names = [name for p in cut["parts"] for name in p["parts"]]
+    assert not any("Door" in name for name in names), names
+    items = {h["item"]: h["qty"] for h in cut["hardware"]}
+    door = next(i for i in items if i.startswith("Aluminum frame door, Element Designs AF016, 23-7/16 in x 28-3/16 in"))
+    assert items[door] == 1 and "hinge prep for 2" in door, items
+    assert items["Hinge, narrow aluminum frame, Blum CLIP top BLUMOTION 95 (H71B950A)"] == 2, items
+    assert not any(i.startswith(("Glass,", "Hinge, cup", "Knob")) for i in items), items
+
+
 def groove(box, joints):
     """The bottom's groove in a drawer's back (#247): 6 x 6 mm across it, as long as the bottom
     less the two sides' grooves when the back stands between the sides, the whole bottom when it

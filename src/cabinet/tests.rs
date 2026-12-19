@@ -5069,3 +5069,43 @@ fn side_by_side_drawers_stand_between_dividers() {
     let e = build(&json!({"drawers": 2, "dividers": 3, "width": 400})).unwrap_err();
     assert!(e.contains("narrow") || e.contains("small"), "{e}");
 }
+
+#[test]
+fn aluminum_frame_doors_are_drawn_bought_and_hung_at_elements_cups() {
+    let p = json!({"doors": 2, "drawers": 1, "front_style": "aluminum", "alu_finish": "X",
+        "handles": "knob", "door_handles": "knob"});
+    let (commands, _) = build(&p).unwrap();
+    // four bars round the insert, the bars aluminum models, the insert glass named for the order
+    for bar in ["stile L", "stile R", "rail bottom", "rail top"] {
+        let name = format!("Cabinet Door L alu {bar}");
+        assert!(has(&commands, &name), "{name}");
+        assert!(crate::hardware::is_model(&name));
+    }
+    let insert = named(&commands, "Cabinet Door L AF016 X satin glass");
+    assert_eq!(insert["width"], "4 mm");
+    assert!(insert["length"].as_str().unwrap().ends_with(" - 12.7 mm"));
+    // the frame is 21 mm deep, its back where the door's would be
+    let stile = named(&commands, "Cabinet Door L alu stile L");
+    assert_eq!(stile["width"], "21 mm");
+    assert!(stile["corner"][1]
+        .as_str()
+        .unwrap()
+        .contains("+ Cabinet_thickness - 21 mm"));
+    // no cups or handle holes in the door; the plates drilled 3-1/2 in from its ends
+    assert!(!commands.iter().any(|c| c.1["name"]
+        .as_str()
+        .is_some_and(|n| n.contains("Door L hinge cup") || n.contains("Door L handle"))));
+    let plate = named(&commands, "Cabinet Side L hinge plate 1.1");
+    assert!(plate["base"][2].as_str().unwrap().contains("88.9 mm"));
+    // the drawer front stays a slab, with its knob
+    assert!(has(&commands, "Cabinet Drawer 1 Front"));
+    assert!(has(&commands, "Cabinet Drawer 1 Front handle 1"));
+    // no grip edge on an aluminum frame
+    let p = json!({"doors": 2, "front_style": "aluminum", "door_handles": "grip"});
+    assert!(build(&p)
+        .unwrap_err()
+        .contains("aluminum frame door has no grip edge"));
+    // Element does not make one over 96 in
+    let p = json!({"doors": 1, "height": 2600, "plinth": 0, "front_style": "aluminum"});
+    assert!(build(&p).unwrap_err().contains("5-1/2 to 96 in"));
+}

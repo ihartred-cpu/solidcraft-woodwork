@@ -132,6 +132,27 @@ it is.
 
 ![Glass doors: the shaker frame round a glass pane, the shelf behind it showing.](images/glass-fronts.png)
 
+**Front style: Aluminum frame** makes the doors Element Designs narrow aluminum frame doors,
+bought in: the vendor makes the frame, glazes it and machines the hinge openings, so Woodwork
+draws the door and orders it but cuts and drills nothing in it. Woodwork settings, Fronts, pick
+the **Aluminum profile** (AF016, with an insert 1/2 in less than the door, or AF017), the
+**Frame finish** (Gunmetal black by default, which is not on Element's card, so its order line
+asks for the code) and the **Insert** (Satin glass by default). Each door is four grey 20.5 x
+21 mm bars (`Name Door L alu stile L`, `stile R`, `rail bottom`, `rail top`) round a 4 mm insert
+(`Name Door L AF016 gunmetal satin glass`, the Glass material) in a channel in the bars. The
+frame's back is where a board door's would be, so it stands 21 mm less the panel thickness
+proud of the drawer fronts, which stay flat. The cabinet's hinge plates are drilled where
+Element puts the cups: 3-1/2 in from the door's ends, 2 to 5 of them by Element's chart for the
+door's height (up to 35-1/2, 63, 84 and 96 in) and weight (up to 15, 30, 45 and 60 lb, from the
+profile, the insert and 0.23 lb of hardware), whichever wants more. No knob or pull hole goes
+into the frame: give the handle with the order. The cut list lists no board or glass for the
+door; the hardware list has one line per door size, such as "Aluminum frame door, Element
+Designs AF016, 23-7/16 in x 28-3/16 in, Gunmetal black (confirm the code), insert Satin glass
+4 mm 22-15/16 in x 27-11/16 in, hinge prep for 2, cup centres 3-1/2 in from the ends", and the
+Blum narrow aluminum hinges (CLIP top BLUMOTION 95, H71B950A) they hang on. Element makes them
+5-1/2 to 96 in either way, up to 16 sq ft and 60 lb: a door outside that is refused, as is a
+grip edge or finger groove. A corner cabinet's doors stay flat.
+
 The joinery and the hardware (Joinery, Joinery inside and their sizes, Hardware models, Hinge
 opening, Slide type), and the fields marked (Woodwork settings) above, are no fields here: they are the same for the whole design, set in
 [Woodwork settings](#woodwork-settings), and a new cabinet takes what is stored there (dowels,

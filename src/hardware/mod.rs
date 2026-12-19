@@ -446,6 +446,7 @@ pub fn is_model(body: &str) -> bool {
     [HINGE, SLIDE].iter().any(|m| body.starts_with(m))
         || [" fastener", " clip"].iter().any(|e| body_of.ends_with(e))
         || strip_length(body).is_some()
+        || crate::alu::is_bar(body)
 }
 
 /// A pilaster strip model's length, from its name `<board> pilaster <row> (<length> mm)` (#264).

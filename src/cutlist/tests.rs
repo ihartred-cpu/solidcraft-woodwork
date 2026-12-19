@@ -1454,3 +1454,39 @@ fn a_bought_drawer_box_is_hardware_not_boards() {
         "{items:?}"
     );
 }
+
+#[test]
+fn aluminum_frame_doors_are_ordered_with_their_hinges() {
+    // two alike and one standing open (its own size); their inserts are not glass lines
+    let pane =
+        |name: &str, max: [f64; 3]| json!({"name": name, "bbox": {"min": [0, 0, 0], "max": max}});
+    let bodies = json!({"bodies": [
+        pane("A Door L AF016 gunmetal satin glass", [393.7, 4.0, 749.3]),
+        pane("A Door R AF016 gunmetal satin glass", [393.7, 4.0, 749.3]),
+        pane("B Door AF017 X mirror glass", [200.0, 300.0, 900.0]),
+    ]});
+    let local = BTreeMap::from([(
+        "B Door AF017 X mirror glass".to_string(),
+        [393.7, 4.0, 900.0],
+    )]);
+    let list = hardware(&bodies, &local, &json!({}));
+    let items: Vec<&str> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["item"].as_str().unwrap())
+        .collect();
+    assert!(!items.iter().any(|i| i.starts_with("Glass,")));
+    let line = |start: &str| {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .find(|i| i["item"].as_str().unwrap().contains(start))
+            .cloned()
+    };
+    let af016 = line("AF016, 16 in x 30 in, Gunmetal black").unwrap();
+    assert_eq!(af016["qty"], 2);
+    assert!(line("AF017, 16-7/8 in x 36-3/4 in, Onyx black matte (X), insert Mirror").is_some());
+    // two hinges on each of the 30 in doors, three on the 36-3/4 in one
+    assert_eq!(line("Blum CLIP top BLUMOTION 95").unwrap()["qty"], 7);
+}

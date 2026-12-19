@@ -85,6 +85,10 @@ fn table() -> Vec<(&'static str, &'static str, Def, To)> {
         ("groove_depth", "", Length(3.0, 0.5, 10.0), Cabinets),
         ("frame_width", "", Length(60.0, 55.0, 150.0), Cabinets),
         ("panel_thickness", "", Length(6.0, 3.0, 25.0), Cabinets),
+        // Element Designs aluminum frame doors (`alu`)
+        ("alu_profile", "", Choice("AF016"), Cabinets),
+        ("alu_finish", "", Choice("gunmetal"), Cabinets),
+        ("alu_insert", "", Choice("satin"), Cabinets),
         // `plinth` is Cabinet's Yes or No (`design`)
         ("plinth", "", Length(100.0, 0.0, 500.0), Nothing),
         ("plinth_type", "", Choice("board"), Cabinets),
@@ -744,6 +748,9 @@ pub const SECTIONS: [(&str, &[&str]); 8] = [
             "groove_depth",
             "frame_width",
             "panel_thickness",
+            "alu_profile",
+            "alu_finish",
+            "alu_insert",
         ],
     ),
     ("doors", &["door_handles", "hinge_angle", "double_dividers"]),
