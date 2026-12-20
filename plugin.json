@@ -160,6 +160,32 @@
         }
       },
       {
+        "name": "run", "effect": "edit", "job": true,
+        "slots": [{ "kind": "menu", "name": "Shape run" }, { "kind": "ribbon", "name": "Shape run" }],
+        "input_schema": {
+          "type": "object", "x-solidcraft-icon": "icons/run.svg", "x-solidcraft-field-order": "declared",
+          "required": ["shape", "value", "rebuild_anyway"],
+          "properties": {
+            "selection": { "type": "array", "title": "Cabinets", "description": "A board of each box cabinet of one straight run." },
+            "shape": { "type": "string", "title": "Shape", "default": "taper",
+              "oneOf": [
+                { "const": "taper", "title": "Taper fronts to", "description": "The fronts straight from the leftmost cabinet's depth to Depth at the right end." },
+                { "const": "bow", "title": "Bow fronts by", "description": "The fronts on one arc, its middle Bow out (negative: in); the fronts are bent." },
+                { "const": "curve", "title": "Curve run by", "description": "Every cabinet a slice of one ring, its middle Curve out (negative: in); radial sides, bent fronts and back." },
+                { "const": "square", "title": "Square", "description": "Every cabinet back to the leftmost one's depth, in a straight line." }
+              ],
+              "x-solidcraft-help": "https://github.com/TomasDJo/solidcraft-woodwork/blob/main/docs/usage.md#shape-run" },
+            "value": { "type": "number", "title": "Depth", "description": "At the run's right end, in the cabinets' units.", "default": 12, "minimum": 0.1, "maximum": 2000,
+              "x-solidcraft-visible-when": { "field": "shape", "eq": "taper" } },
+            "bow": { "type": "number", "title": "Bow", "description": "How far the run's middle comes out (negative: goes in), in the cabinets' units.", "default": 6, "minimum": -1000, "maximum": 1000,
+              "x-solidcraft-visible-when": { "field": "shape", "eq": "bow" } },
+            "curve": { "type": "number", "title": "Curve", "description": "How far the run's front comes out at its middle (negative: goes in), in the cabinets' units.", "default": 18, "minimum": -1000, "maximum": 1000,
+              "x-solidcraft-visible-when": { "field": "shape", "eq": "curve" } },
+            "rebuild_anyway": { "type": "boolean", "title": "Rebuild anyway", "description": "Build again even if that loses what you added to a cabinet.", "default": false }
+          }
+        }
+      },
+      {
         "name": "worktop",
         "effect": "edit", "dialog_hook": true,
         "slots": [{ "kind": "menu", "name": "Worktop" }, { "kind": "ribbon", "name": "Worktop" }],
@@ -429,7 +455,7 @@
       }
     ],
     "ribbon_groups": [{ "label": "Woodwork settings", "icon": "icons/settings.svg", "entries": ["settings-general", "settings-fronts", "settings-doors", "settings-drawers", "settings-plinth", "settings-joinery", "settings-cutlist", "settings-display"] }],
-    "commands": ["sketch.inspect", "model.edges", "parameters.rename", "solid.box", "solid.combine", "solid.move", "occurrence.copy", "solid.cylinder", "solid.extrude", "sketch.line", "solid.chamfer", "solid.pattern.rectangular", "parameters.add", "timeline.group", "timeline.delete", "component.create", "component.activate", "occurrence.move", "occurrence.ground", "component.list", "component.metadata", "component.metadata.set", "component.delete", "parameters.change", "model.mesh", "model.faces", "joint.as_built", "joint.create", "joint.edit", "joint.list", "construct.axis.two_planes", "sketch.create", "sketch.text", "sketch.finish", "joint.limits", "material.list", "material.create", "material.assign", "material.edit", "inspect.measure", "document.inspect", "select.clear", "view.fit", "drawing.list", "drawing.create", "drawing.open", "drawing.close", "drawing.set", "drawing.sheet.add", "drawing.sheet.delete", "drawing.properties.set", "drawing.view.base", "drawing.view.projected", "drawing.dimension.add", "drawing.note.add", "storage.get", "storage.patch", "browser.visibility"],
+    "commands": ["sketch.inspect", "model.edges", "parameters.rename", "solid.box", "solid.combine", "solid.move", "occurrence.copy", "solid.cylinder", "solid.extrude", "sketch.line", "sketch.arc.center_point", "solid.chamfer", "solid.pattern.rectangular", "parameters.add", "timeline.group", "timeline.delete", "component.create", "component.activate", "occurrence.move", "occurrence.ground", "component.list", "component.metadata", "component.metadata.set", "component.delete", "parameters.change", "model.mesh", "model.faces", "joint.as_built", "joint.create", "joint.edit", "joint.list", "construct.axis.two_planes", "sketch.create", "sketch.text", "sketch.finish", "joint.limits", "material.list", "material.create", "material.assign", "material.edit", "inspect.measure", "document.inspect", "select.clear", "view.fit", "drawing.list", "drawing.create", "drawing.open", "drawing.close", "drawing.set", "drawing.sheet.add", "drawing.sheet.delete", "drawing.properties.set", "drawing.view.base", "drawing.view.projected", "drawing.dimension.add", "drawing.note.add", "storage.get", "storage.patch", "browser.visibility"],
     "permissions": { "files": [{ "name": "cutlists", "read": false, "write": true }, { "name": "rooms", "read": true, "write": false }], "clock": true },
     "limits": { "fuel": 20000000000, "memory_mib": 64, "deadline_ms": 30000 }
   }

@@ -41,10 +41,12 @@ pub fn build(cabinet: &Cabinet) {
     let count = doors as usize;
     let first = usize::from(hinge_right && count != 2); // 1: the first door hinges on its right
     let per_cell = inset && dividers > 0.0 && doors == dividers + 1.0;
+    // across the front: along the slant on a tapered cabinet (`taper`)
+    let efw = cabinet.efw();
     let door_w = match per_cell {
         true => format!("({ecell} - 2*{er})"),
         false => format!(
-            "(({ew} - 2*{ein} - 2*{er} - {}*{er}) / {count})",
+            "(({efw} - 2*{ein} - 2*{er} - {}*{er}) / {count})",
             count.max(1) - 1
         ),
     };
@@ -117,7 +119,9 @@ pub fn build(cabinet: &Cabinet) {
             true => (x0.clone(), -1),
             false => (format!("{x0} + {door_w}"), 1),
         };
-        let line = kit.at(&x, efront, z0);
+        // tapered: where the edge stands once the door is turned onto the slant
+        let [x, y] = cabinet.turned(&x, efront);
+        let line = kit.at(&x, &y, z0);
         let line = [0, 1].map(|i| line[i].as_str().unwrap_or_default());
         kit.hinge(&part, None, "hinge", line, None, turn, kit.hinge_angle);
         // The plates' screw holes in the side the door hangs on: `HW_pitch` apart about each
@@ -136,7 +140,8 @@ pub fn build(cabinet: &Cabinet) {
             _ => None,
         };
         if let Some((board, x, into)) = side {
-            let y = format!("{ein} + HW_setback");
+            // behind this side's own front edge, on the slant when tapered
+            let y = cabinet.on_slant(&format!("{ein} + HW_setback"), &x);
             let at = |z: &str| kit.at(&x, &y, z);
             hardware::plate_holes(kit, &board, at, [into, 0, 0], &cups, et);
         }

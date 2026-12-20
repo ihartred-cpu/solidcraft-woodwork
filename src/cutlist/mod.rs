@@ -52,6 +52,33 @@ pub fn turned(measure: &Value) -> Vec<String> {
         .collect()
 }
 
+/// The note on a bent part: pressed or bought bent, never cut from a flat sheet.
+const BENT: &str = "bent: made on a form, not cut flat";
+
+/// A bent part's size unrolled (`[length, thickness, height]`, mm), or `None` for any other
+/// body. A bent part (a bowed or curved cabinet's front, back or plinth board) is an upright band
+/// of an arc, its ends square to the arc and no holes in it: two round faces and four flat ones. Its height `h` is upright;
+/// its volume `V` and area `A` give the rest, exactly for such a band: with the arc's length `a`
+/// at the middle of its thickness `t`, V = a h t and A = 2 a h + 2 a t + 2 h t.
+pub fn bent(body: &Value) -> Option<[f64; 3]> {
+    let faces = &body["face_types"];
+    if faces["cylinder"] != 2 || faces["plane"] != 4 {
+        return None;
+    }
+    let h = body["bbox"]["max"][2].as_f64()? - body["bbox"]["min"][2].as_f64()?;
+    let (v, area) = (body["volume_mm3"].as_f64()?, body["area_mm2"].as_f64()?);
+    let p = v / h; // a t
+    let b = area - 2.0 * p;
+    let root = b * b - 16.0 * h * h * p;
+    if h <= 0.0 || root < 0.0 {
+        return None;
+    }
+    let a = (b + root.sqrt()) / (4.0 * h);
+    // a flat board with two round edges (a bowed cabinet's stretcher) lies flat: its
+    // "thickness" so read is its width, more than its height
+    (p / a < h).then_some([a, p / a, h])
+}
+
 /// The side of a worktop piece (`long` by `short`, mm) that lies along the stock: the short one
 /// when both fit the stock's `depth` (it takes less of the length), else the long one.
 pub fn along_stock(long: f64, short: f64, depth: f64) -> f64 {
@@ -965,6 +992,11 @@ pub fn cutlist(
             !crate::fittings::is_foot(name) && !crate::fittings::is_glass(name) && !boxed(name)
         })
         .collect();
+    // Bent parts (a bowed or curved cabinet's fronts, back and plinth): at their unrolled size.
+    let bent_names: Vec<&str> = (bodies.iter())
+        .filter(|b| bent(b).is_some())
+        .filter_map(|b| b["name"].as_str())
+        .collect();
     // A board's note: notched for the toe kick, grooved for runners, or both.
     let noted = |name: &str| {
         let has = |key: &str| (params[key].as_array().into_iter().flatten()).any(|n| n == name);
@@ -973,6 +1005,7 @@ pub fn cutlist(
             (has("_grooved"), GROOVED),
             (has("_fingered"), FINGERED),
             (crate::base::is_block(name), "caster block"),
+            (bent_names.contains(&name), BENT),
         ];
         let notes: Vec<&str> = notes.iter().filter(|n| n.0).map(|n| n.1).collect();
         notes.join("; ")
@@ -989,6 +1022,9 @@ pub fn cutlist(
     }
     let size = |body: &Value| -> Result<[f64; 3], String> {
         let name = body["name"].as_str().unwrap_or("?");
+        if let Some(unrolled) = bent(body) {
+            return Ok(unrolled);
+        }
         let mut size = [0.0; 3];
         for (i, s) in size.iter_mut().enumerate() {
             let max = body["bbox"]["max"][i].as_f64().ok_or("body without bbox")?;

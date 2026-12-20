@@ -18,10 +18,19 @@ pub const SPEC: u32 = STEPS.len() as u32;
 /// user may have changed them, not from what was remembered.
 /// `wall_rail` is here so that `Kit` knows the cabinet has it (see `cabinet::build`).
 /// The finger width is read as its mode: 0 is as wide as the boards are thick (#333).
-const SIZES: [&str; 39] = [
+const SIZES: [&str; 45] = [
     "width",
     "height",
     "depth",
+    // Taper fronts to (`shape`): the right side's depth, 0 on a square cabinet
+    "depth_right",
+    // Bow fronts by (`shape`): the front's arc, radius 0 on a square cabinet
+    "bow_x",
+    "bow_y",
+    "bow_r",
+    // Curve run by: the front's radius (0: straight) and width along it
+    "curve_r",
+    "curve_w",
     "thickness",
     "back_thickness",
     "plinth",

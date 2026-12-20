@@ -1403,6 +1403,54 @@ from what the cabinet remembers, where the cabinet it was bolted to still has th
 have no entry, so a rebuild loses them: run Connector bolts again to record them. A side needs
 to be at least 80 mm deep and tall where it touches the other.
 
+## Shape run
+
+Shapes a straight run of box cabinets as the shop's Pytha wizard's Fill run list does, with
+the back left straight on the wall. Pick a board of each cabinet of one run (all facing the
+same way) and choose a **Shape**:
+
+- **Taper fronts to**: the fronts run straight from the leftmost cabinet's depth at its left
+  edge to **Depth** at the right end of the run. Each cabinet is built again with a left and a
+  right depth (the parameters `Name_depth` and `Name_depth_right`): its sides, bottom, top and
+  shelves are cut back to the slant, the top's front rail, the stretcher under the drawers and
+  the plinth board stand on the slant, and the doors and drawer fronts are as long as the slant
+  and turned onto it, their holes in them. The drawer boxes, their slides and the shelf pin
+  rows stay square, behind the shallow right end. A tapered cabinet's hinge and slide models are
+  left out, and it has a solid top (two top rails would overlap at a shallow end).
+- **Bow fronts by**: the fronts follow one arc from the leftmost cabinet's front left corner to
+  the right end of the run, its middle **Bow** out into the room (negative: in toward the wall,
+  never closer than 4 in to it). Each cabinet is built again at its frontmost point's depth,
+  with the arc's centre and radius (the parameters `Name_bow_x`, `Name_bow_y` and `Name_bow_r`,
+  the radius negative when the front bends in). Its sides, bottom, top and shelves are cut back
+  to the arc, the plinth board and the stretcher under the drawers are bands of the arc, and the
+  doors and drawer fronts are **bent**: true arcs, their edges square to the arc. A bent front is
+  made on a form or bought, so it takes no holes (drill the hinge cups and handles once it is
+  pressed), the cut list gives it at its unrolled size with the note *bent*, and Layflat and
+  nest leaves it out as a bent part. The drawer boxes, slides and pin rows stay square behind
+  the front's deepest-in point. A bowed cabinet has a solid top and its fronts are slab: frame
+  and glass doors, grooved fronts and grip handles are refused too.
+- **Curve run by**: every cabinet becomes a slice of one ring, as the Pytha wizard's curved run:
+  the run's front is an arc whose middle comes **Curve** out of the line between its ends
+  (negative: in, the run bending round the room), the widths measured along it. Each cabinet's
+  sides are radial, its bottom and top are cut to the slice, and its back, plinth board, doors
+  and drawer fronts are **bent** on the ring (no holes; the cut list gives them unrolled with
+  the note *bent*, and Layflat and nest leave them out). The drawer boxes and shelves stand in the
+  biggest straight box that fits inside the slice (its width is the cabinet's `Name_width`; the
+  ring is `Name_curve_r` and `Name_curve_w`). Each cabinet turns the run on by its slice's angle,
+  joined at the back corners, and the run's two ends stay on the wall line through the first
+  cabinet's back left corner. A curved cabinet's case has no joints, pin rows or slide and hinge
+  plate holes (the slides want spacers to the radial sides): it is assembled by hand, as the
+  wizard's. It has a back in a groove, doors or drawers but not both, no wall mount and fixed
+  shelves.
+- **Square**: every cabinet back to the leftmost one's depth at its left edge; a curved run is
+  put back in a straight line from its first cabinet's back left corner.
+
+Depth, Bow and Curve are in the cabinets' units; depth is the carcass's, back included. A tapered, bowed
+or curved cabinet is frameless with overlay fronts for now: inset fronts, a face frame, dividers,
+rollouts, dado or strip runners, integrated drawer fronts, a bottom tab, bottom rails, notched
+sides, pilaster strips, aluminum frame doors and the torsion box's options are refused. The
+worktop over a shaped run is still made square.
+
 ## Worktop
 
 | | |

@@ -6,11 +6,14 @@
 //!
 //! This file is the carcass and the order of things; `doors.rs` and `drawers.rs` are the fronts.
 
+mod curve;
 mod doors;
 mod drawers;
 mod face_frame;
 mod input;
 mod rollouts;
+pub use curve::Curve;
+mod taper;
 
 use crate::fittings::{
     self, PinRows, CLIP, HANDLE_D, LEG_INSET, LINE_BORE_FRONT, LINE_BORE_REAR, PIN_SETBACK, PITCH,
@@ -86,6 +89,13 @@ struct Cabinet<'a> {
     inside: Inside,
     /// The rollouts' box height (`rollouts`), a parameter while there are rollouts.
     erh: Option<String>,
+    /// Taper fronts to (`taper`): how much shallower the right side is than the left, `<Prefix>_depth
+    /// - <Prefix>_depth_right`, and the slanted front's length; `None` on a square cabinet.
+    taper: Option<[String; 2]>,
+    /// Bow fronts by (`bow`): the front's arc; `None` on a square or tapered cabinet.
+    bow: Option<taper::Bow>,
+    /// The fronts made (`front`): on a tapered cabinet they are turned onto the slant at the end.
+    fronts: std::cell::RefCell<Vec<String>>,
 }
 
 /// Internal options a worktop's torsion box (#380) passes, not dialog fields; off by default,
@@ -400,6 +410,16 @@ pub fn stack_message(p: &Value) -> Result<String, String> {
 }
 
 pub fn build(p: &Value) -> Result<(Commands, Value), String> {
+    // A tapered cabinet's fronts are turned onto the slant as bodies: the hinge and slide models,
+    // copies placed square, would not follow. ponytail: left out on a tapered cabinet.
+    let deeper = |key: &str| p.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+    let tapered = deeper("depth_right") > 0.0 && deeper("depth_right") < deeper("depth");
+    let bowed = deeper("bow_r") != 0.0 || deeper("curve_r") != 0.0;
+    if (tapered || bowed) && p["hardware_models"] != "off" {
+        let mut p = p.clone();
+        p["hardware_models"] = json!("off");
+        return build(&p);
+    }
     let kit = Kit::new(p)?;
     let input = input::read(&kit, p)?;
     let Input {
@@ -416,6 +436,56 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
     let ew = parameter("width", w, "outside width");
     let eh = parameter("height", h, "outside height, plinth included");
     let ed = parameter("depth", d, "outside depth, back included");
+    // Taper fronts to: the right side's depth, and from it how much shallower it is and the
+    // slanted front's length, from the left front corner to the right one.
+    // A taper taken away sets the parameter to 0, as the plinth's: Edit reads the sizes from the
+    // parameters, and a stale depth would bring the taper back.
+    let tapered = input.taper > 0.0 && input.bow.is_none();
+    if !tapered && kit.has("depth_right") {
+        parameter("depth_right", 0.0, "outside depth at the right (taper)");
+    }
+    let taper = tapered.then(|| {
+        let edr = parameter(
+            "depth_right",
+            d - input.taper,
+            "outside depth at the right (taper)",
+        );
+        let delta = format!("({ed} - {edr})");
+        let length = format!("sqrt({ew} * {ew} + {delta} * {delta})");
+        [delta, length]
+    });
+    // Bow fronts by: the front's arc, its centre and radius from the front left corner (the
+    // radius negative when the front bends in). Taken away, the radius goes to 0, as the taper.
+    if input.bow.is_none() && kit.has("bow_r") {
+        parameter("bow_r", 0.0, "radius of the front's arc (bow)");
+    }
+    // Curve run by: the front arc's radius (negative: the centre out in the room) and the width
+    // along it; `width` is the straight box's inside the slice. Taken away, the radius goes to 0.
+    match input.curve {
+        Some(c) => {
+            parameter(
+                "curve_r",
+                c.sg * c.r,
+                "radius of the front arc (curved run)",
+            );
+            parameter(
+                "curve_w",
+                2.0 * c.h * c.r,
+                "width along the front arc (curved run)",
+            );
+        }
+        None if kit.has("curve_r") => {
+            parameter("curve_r", 0.0, "radius of the front arc (curved run)");
+        }
+        None => {}
+    }
+    let bow = (input.bow).map(|[x, y, r]| taper::Bow {
+        x: parameter("bow_x", x, "centre of the front's arc from the left (bow)"),
+        y: parameter("bow_y", y, "centre of the front's arc from the front (bow)"),
+        r: parameter("bow_r", r, "radius of the front's arc (bow)"),
+        out: r > 0.0,
+        delta: kit.length(input.taper),
+    });
     let et = parameter("thickness", input.t, "panel thickness");
     // Dividers, the rail between drawers and doors and fixed shelves take the second method.
     let inner = input.dividers > 0.0 || input.mixed || (input.fixed && input.shelves > 0.0);
@@ -611,12 +681,23 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
         erail,
         inside,
         erh,
+        taper,
+        bow,
+        fronts: Default::default(),
     };
-    let pins = cabinet.carcass(); // holes, run after the panels exist
+    // a curved cabinet's case is a slice of a ring, with no joints or pin rows (`curve`)
+    let pins = match cabinet.input.curve.is_some() {
+        true => {
+            cabinet.curve_carcass();
+            Vec::new()
+        }
+        false => cabinet.carcass(), // holes, run after the panels exist
+    };
     doors::build(&cabinet);
     drawers::build(&cabinet);
     face_frame::build(&cabinet);
     rollouts::build(&cabinet);
+    cabinet.taper();
     // the joints before the pin rows: a cut into a board full of pin holes is slow
     let mut drill = cabinet.joinery.finish();
     drill.extend(pins);
@@ -780,12 +861,16 @@ impl Cabinet<'_> {
         match rails {
             // In front of the back: the shelves' depth ends there, also behind inset fronts.
             true => {
-                panel(
-                    "Rail front",
-                    [et_, &zero, &top_z],
-                    [eiw, &rail_d, et],
-                    false,
-                );
+                match self.shaped() {
+                    // on the slant, 6 in deep square to it
+                    true => self.slab("Rail front", [et_, eiw], [&zero, &rail_d], &top_z, et),
+                    false => panel(
+                        "Rail front",
+                        [et_, &zero, &top_z],
+                        [eiw, &rail_d, et],
+                        false,
+                    ),
+                }
                 // With the back rails (#306) the upright one is the top back rail: no flat one.
                 if !back_rails {
                     panel(
@@ -969,11 +1054,11 @@ impl Cabinet<'_> {
                     let joint = Joint {
                         face,
                         end: part.clone(),
-                        at: [plane.clone(), ein.clone(), mid.clone()],
+                        at: [plane.clone(), self.on_slant(ein, plane), mid.clone()],
                         into: [into, 0, 0],
                         out: [0, 0, -1],
                         along: [0, 1, 0],
-                        run: eshelf_d.clone(),
+                        run: self.less_slant(eshelf_d, plane),
                         single: false,
                         // right of a divider: between the holes from the shelf on its left
                         // (a double divider's two boards each carry one shelf)
@@ -998,12 +1083,15 @@ impl Cabinet<'_> {
                 true => format!("min({}, {eshelf_d})", mm(STRETCHER_D)),
                 false => eshelf_d.clone(),
             };
-            panel("Rail", [&x0, ein, rail], [&wide, &rail_d, et], false);
+            match self.shaped() {
+                true => self.slab("Rail", [&x0, &wide], [ein, &rail_d], rail, et),
+                false => panel("Rail", [&x0, ein, rail], [&wide, &rail_d, et], false),
+            }
             for (side, x, into) in [("Side L", et, 1), ("Side R", &right_x, -1)] {
                 let joint = Joint {
                     face: side.into(),
                     end: "Rail".into(),
-                    at: [x.clone(), ein.clone(), format!("{rail} + {et}/2")],
+                    at: [x.clone(), self.on_slant(ein, x), format!("{rail} + {et}/2")],
                     into: [into, 0, 0],
                     out: [0, 0, 1],
                     along: [0, 1, 0],
@@ -1027,7 +1115,10 @@ impl Cabinet<'_> {
                     Some(g) => (format!("{et} - {g}"), format!("{} + 2*{g}", self.eiw)),
                     None => (et.clone(), self.eiw.clone()),
                 };
-                panel("Plinth", [&x0, &kick, &zero], [&wide, et, epl], false);
+                match self.shaped() {
+                    true => self.slab("Plinth", [&x0, &wide], [&kick, et], &zero, epl),
+                    false => panel("Plinth", [&x0, &kick, &zero], [&wide, et, epl], false),
+                }
                 self.plinth_joints(&kick);
             }
             // The toe kick cut out of each side's front bottom corner: a board across a whole
@@ -1052,9 +1143,16 @@ impl Cabinet<'_> {
                 }
                 let inset = mm(LEG_INSET);
                 let ys = [inset.clone(), format!("{eside_d} - {inset}")];
-                let at = xs.iter().flat_map(|x| ys.iter().map(move |y| (x, y)));
-                for (n, (x, y)) in at.enumerate() {
-                    fittings::foot(kit, plinth, n + 1, [x, y], epl, [et, "Bottom"]);
+                let at = xs
+                    .iter()
+                    .flat_map(|x| ys.iter().enumerate().map(move |y| (x, y)));
+                for (n, (x, (k, y))) in at.enumerate() {
+                    // tapered: the front ones behind the slant
+                    let y = match k {
+                        0 => self.on_slant(y, x),
+                        _ => y.clone(),
+                    };
+                    fittings::foot(kit, plinth, n + 1, [x, &y], epl, [et, "Bottom"]);
                 }
             }
             _ => {}
@@ -1245,17 +1343,23 @@ impl Cabinet<'_> {
         for (side, x, into) in [("Side L", et, 1), ("Side R", &right, -1)] {
             for (end, z, y) in &ends {
                 let single = end.starts_with("Rail");
+                // tapered (`taper`): the boards along the front start at the slant, here
+                let front = *end != "Rail back";
+                let (y, run) = match front {
+                    true => (self.on_slant(y, x), self.less_slant(eside_d, x)),
+                    false => (y.clone(), eside_d.clone()),
+                };
                 let joint = Joint {
                     face: side.into(),
                     end: end.to_string(),
-                    at: [x.clone(), y.clone(), z.clone()],
+                    at: [x.clone(), y, z.clone()],
                     into: [into, 0, 0],
                     // under the bottom, over the top and the rails
                     out: [0, 0, if *end == "Bottom" { -1 } else { 1 }],
                     along: [0, 1, 0],
                     run: match single {
-                        true => mm(RAIL_D),
-                        false => eside_d.clone(),
+                        true => self.across(&mm(RAIL_D)),
+                        false => run,
                     },
                     single,
                     between: false,
@@ -1337,10 +1441,14 @@ impl Cabinet<'_> {
         let right = format!("{} - {et}", self.ew);
         let mid = format!("{kick} + {et}/2");
         for (side, x, into) in [("Side L", et.clone(), 1), ("Side R", right, -1)] {
+            let mid = match self.shaped() {
+                true => format!("{} + {}", self.slant(&x), self.across(&mid)),
+                false => mid.clone(),
+            };
             let joint = Joint {
                 face: side.into(),
                 end: "Plinth".into(),
-                at: [x, mid.clone(), mm(0.0)],
+                at: [x, mid, mm(0.0)],
                 into: [into, 0, 0],
                 out: [0, -1, 0],
                 along: [0, 0, 1],
@@ -1495,6 +1603,8 @@ impl Cabinet<'_> {
         );
         let mut drill = Vec::new();
         for (part, x, depth, direction) in rows {
+            // tapered: from this side's own front edge, on the slant
+            let front = self.on_slant(&front, &x);
             let rows = PinRows {
                 part: &part,
                 position: kit.at(&x, &front, &z),
@@ -2289,6 +2399,13 @@ impl Cabinet<'_> {
     /// cabinet has them and `framed`; with glass fronts a pane instead of the panel. Its back face
     /// towards +y; `main_low`: `<body>` is the left stile.
     fn front(&self, body: &str, lo: [&str; 3], size: [&str; 3], main_low: bool, framed: bool) {
+        self.fronts.borrow_mut().push(body.to_string());
+        if self.bow.is_some() {
+            return self.bent(body, lo, size);
+        }
+        if let Some(c) = self.input.curve {
+            return self.curve_front(&c, body, lo, size);
+        }
         // a door bought in an aluminum frame (`alu`), drawn and not cut; drawer fronts stay slab
         if let Some(alu) = self.input.alu.as_ref().filter(|_| framed) {
             return crate::alu::front(self.kit, body, lo, size, alu);

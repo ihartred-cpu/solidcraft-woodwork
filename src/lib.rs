@@ -22,6 +22,7 @@ mod pdf;
 mod room;
 mod select;
 mod settings;
+mod shape;
 mod worktop;
 
 use kit::{check, num};
@@ -3371,6 +3372,8 @@ fn entries(entry: &str, params: &Value, stored: &Value, run: Run) -> Result<Valu
         // Apply settings (a job, 0.48): the cabinets picked in its field, or every one when it
         // is empty (not the design's selection, which a script may have left), built again with
         // the settings or as each was made, with progress per cabinet and no 30 s limit.
+        // Shape run: taper the picked cabinets' fronts (`shape`).
+        "run" => shape::run(params, run),
         "rebuild" => {
             // The host checks this entry, as it has a dialog hook: a call that leaves the
             // selection out is refused there ("Woodwork: is required"), as the hook cannot

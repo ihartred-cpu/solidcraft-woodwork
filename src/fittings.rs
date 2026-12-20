@@ -156,6 +156,10 @@ pub fn hole(
     depth: &str,
     what: &str,
 ) {
+    // a bent front (`Kit::bare`) is not drilled
+    if kit.is_bare(part) {
+        return;
+    }
     let name = format!("{} {part} {what}", kit.name);
     let mut args =
         json!({"base": position, "axis": into, "diameter": d, "height": depth, "name": name});

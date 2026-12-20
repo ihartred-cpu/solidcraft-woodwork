@@ -280,7 +280,8 @@ pub fn build(cabinet: &Cabinet) {
     let box_d = match (under, &wood) {
         (true, _) => label.to_string(),
         (_, Some(_)) => format!("({eshelf_d} + {ein} - ({eback}))"),
-        (_, None) => format!("({eshelf_d} - {})", mm(BOX_BEHIND)),
+        // behind the shallow right end of a tapered cabinet (`taper`)
+        (_, None) => format!("({} - {})", cabinet.eshelf_in(), mm(BOX_BEHIND)),
     };
     // An overlay front laps the carcass by a panel; an inset one is already inside it, but
     // beside doors it clears the rail as an overlay one does.
@@ -328,6 +329,12 @@ pub fn build(cabinet: &Cabinet) {
     if count == 0 {
         return;
     }
+    // the boxes start behind the fronts, behind the shallow right end of a tapered cabinet
+    // or the deepest-in point of a bowed one
+    let eback = &match cabinet.delta() {
+        Some(delta) => format!("{eback} + {delta}"),
+        None => eback.clone(),
+    };
     let back_y = format!("{eback} + {box_d} - {bt}");
     // The top drawer's box reaches up to just under the top, or under the rail between the
     // drawers and the doors when there is one above them.
@@ -421,7 +428,7 @@ pub fn build(cabinet: &Cabinet) {
             // doors', `doors::build`); inset: each front fills its own compartment.
             let (front_w, x0) = match (cells, inset) {
                 (1, _) => (
-                    format!("{ew} - 2*{ein} - 2*{gap_mm}"),
+                    format!("{} - 2*{ein} - 2*{gap_mm}", cabinet.efw()),
                     format!("{ein} + {gap_mm}"),
                 ),
                 (_, false) => {
@@ -439,7 +446,7 @@ pub fn build(cabinet: &Cabinet) {
             };
             // the front's middle, where its handle and a bottom tab go
             let mid = match cells {
-                1 => format!("{ew}/2"),
+                1 => format!("{}/2", cabinet.efw()),
                 _ => format!("{x0} + {front_w}/2"),
             };
             // Lying across, in the middle of the front unless the top or the bottom is asked for.
@@ -862,7 +869,8 @@ pub fn build(cabinet: &Cabinet) {
                 ];
                 for (side, inner, out, hand) in &sides {
                     for (k, along) in holes.iter().enumerate() {
-                        let position = kit.at(inner, &format!("{ein} + {}", mm(*along)), &hz);
+                        let position =
+                            kit.at(inner, &format!("{} + {}", cabinet.eiy(), mm(*along)), &hz);
                         let what = match (k, *hand) {
                             (0, "Left") => format!("{drawer} Left slide 1 ({label}, {kind})"),
                             (0, _) if bought => {
@@ -1125,7 +1133,11 @@ pub fn build(cabinet: &Cabinet) {
             kit.close(&drawer, None, "slider", "slide", at, [0, -1, 0], travel);
             for (_, _, _, side, inner, out) in &halves {
                 for (k, along) in along.iter().enumerate() {
-                    let position = kit.at(inner, &format!("{ein} + HW_setback{along}"), &slide_z);
+                    let position = kit.at(
+                        inner,
+                        &format!("{} + HW_setback{along}", cabinet.eiy()),
+                        &slide_z,
+                    );
                     // a bought box's slides are named in the carcass's holes (`cutlist::bought`)
                     let what = match (k, *side, bought) {
                         (0, "Side L", true) => format!("{drawer} Left slide 1 ({label}, {kind})"),

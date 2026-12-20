@@ -65,6 +65,9 @@ Under **Plugins > Woodwork**, and as buttons on the ribbon:
   follows a line they stand along. Pick a board of it to change it or add cabinets.
 - **Connector bolts**: counterbored M6 bolt holes through the touching sides of cabinets
   that stand side by side, with or without a base.
+- **Shape run**: a straight run of cabinets with its fronts tapered (Taper fronts to) , on
+  one arc with bent fronts (Bow fronts by), the back straight on the wall, or bent round a ring
+  with every cabinet a slice of it (Curve run by).
 - **Worktop**: over the picked cabinets: kitchen runs with butt or mitred corners, or one top
   over an island or bench, split into pieces that fit your stock or sheets, solid or a
   torsion box (skins over a grid of ribs). Front, back and

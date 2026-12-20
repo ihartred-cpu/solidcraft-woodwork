@@ -25,6 +25,18 @@ pub struct Input<'a> {
     pub w: f64,
     pub h: f64,
     pub d: f64,
+    /// Taper fronts to (a tapered run): how much shallower the right side is than `d`, the left
+    /// one's depth, in mm; 0 on a square cabinet. The back stays straight on the wall.
+    /// On a bowed cabinet (`bow`): how far the front's deepest-in point is behind its
+    /// frontmost one. Either way the square inside (shelves, drawer boxes) starts that far back.
+    pub taper: f64,
+    /// Bow fronts by (a bowed run): the front's arc, in mm from the front left corner of the
+    /// square box `d` deep: its centre (x, y) and its radius, negative when the centre is out
+    /// in the room (the front bends in). None on a square or tapered cabinet.
+    pub bow: Option<[f64; 3]>,
+    /// Curve run by (a curved run): the cabinet is a slice of a ring (`curve`), built in the
+    /// straight box inside it, `w` wide. None on any other cabinet.
+    pub curve: Option<super::curve::Curve>,
     pub t: f64,
     pub bt: f64,
     pub plinth: f64,
@@ -182,6 +194,59 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
     );
     let t = size("thickness", 18.0)?;
     let bt = size("back_thickness", 6.0)?;
+    // Taper fronts to: the right side `depth_right` deep (absent or 0: square). The left is the
+    // deeper end, as on a run tapered from its left (`taper::run`).
+    let depth_right = size("depth_right", 0.0)?;
+    check(
+        depth_right <= d + 1e-6,
+        "depth_right must be less than the depth: a tapered cabinet is deepest at its left",
+    )?;
+    let taper = match depth_right > 0.0 && d - depth_right > 1e-6 {
+        true => d - depth_right,
+        false => 0.0,
+    };
+    // Bow fronts by: the front's arc (`bow_r` absent or 0: square).
+    let bow_r = size("bow_r", 0.0)?;
+    let bow = match bow_r.abs() > 1e-6 {
+        true => Some([size("bow_x", 0.0)?, size("bow_y", 0.0)?, bow_r]),
+        false => None,
+    };
+    if let Some(arc) = bow {
+        check(taper == 0.0, "a cabinet can't be tapered and bowed at once")?;
+        check(
+            arc[2].abs() >= w / 2.0 && (arc[0] - w / 2.0).abs() <= arc[2].abs() - w / 2.0 + 1e-6,
+            "the bow's arc must reach across the whole cabinet",
+        )?;
+    }
+    let bowed = bow.is_some();
+    let taper = match bow {
+        Some(arc) => bow_in(arc, w),
+        None => taper,
+    };
+    // Curve run by: a slice of a ring `curve_w` long along its front arc of radius `curve_r`
+    // (negative: the ring's centre out in the room). Built in the straight box inside it.
+    let curve_r = size("curve_r", 0.0)?;
+    let curve = match curve_r.abs() > 1e-6 {
+        true => {
+            check(
+                taper == 0.0 && !bowed,
+                "a curved cabinet can't be tapered or bowed too",
+            )?;
+            let back_in = GROOVE_INSET + bt;
+            let arc = size("curve_w", w)?;
+            Some(super::curve::Curve::new(arc, curve_r, d, t, back_in)?)
+        }
+        false => None,
+    };
+    let curved = curve.is_some();
+    let (w, taper) = match &curve {
+        Some(c) => (c.box_w(), c.y0),
+        None => (w, taper),
+    };
+    check(
+        taper < d - 100.0,
+        "too shallow: a bowed or tapered cabinet needs 100 mm to the wall at its shallowest",
+    )?;
     let plinth = size("plinth", 0.0)?;
     let plinth_type = crate::fittings::plinth_type(p, plinth)?;
     let plinth_setback = size("plinth_setback", crate::fittings::KICK_RECESS)?;
@@ -852,7 +917,13 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         // the back rails (#306) stand at the back, a panel thick: the shelves stop in front
         "rails" => d - t,
         _ => d - mount_t,
-    } - o;
+    } - o
+        - taper;
+    // the drawer boxes and the shelves' pin rows stand behind the shallow right end
+    check(
+        taper == 0.0 || shelf_d >= 100.0,
+        "too shallow at the right for a taper: the inside needs 100 mm behind the right end",
+    )?;
     // Rails instead of a top (#282): Auto (the dialog's default) on a floor cabinet, a worktop
     // goes over them; with a wall mount a top. Absent is a top, as a cabinet made before has.
     // They run from the front and from where the shelves' depth ends.
@@ -862,6 +933,9 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         "rails" => true,
         _ => return Err("top must be auto, full or rails".into()),
     };
+    // a tapered cabinet has a solid top cut to the slant, as the shop's Pytha wizard builds it:
+    // two 6 in rails would overlap at a shallow right end
+    let rails = rails && taper == 0.0;
     check(
         (!rails && !bottom_rails) || shelf_d + o >= 2.0 * RAIL_D,
         "too shallow for rails: the two 100 mm rails would overlap",
@@ -1196,6 +1270,60 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
             "the cabinet is too small for its face frame: a narrower frame, or a bigger cabinet",
         )?;
     }
+    // ponytail: Taper fronts to (#taper) is the plain frameless box for now, as the shop's Pytha
+    // wizard's first tapered base was: every front is turned onto the slant whole, so each of
+    // these, which would need a part of its own made for the slant, is refused.
+    if taper > 0.0 || bowed || curved {
+        let bent = (bowed || curved) && (frame.is_some() || glass || grooves.is_some());
+        let grip = (bowed || curved) && (handles == "grip" || door_handles == "grip");
+        let refused = [
+            (curved && back != "groove", "a back other than in a groove"),
+            (
+                curved && drawers > 0.0 && doors > 0.0,
+                "drawers and doors together",
+            ),
+            (curved && wall_mount != "none", "a wall mount"),
+            (curved && pins, "shelf pin holes"),
+            (
+                bent,
+                "frame or glass doors, or grooved fronts (bent fronts are slab)",
+            ),
+            (grip, "grip handles"),
+            (inset, "inset fronts (set Fronts to Overlay)"),
+            (face_frame.is_some(), "a face frame"),
+            (dividers > 0.0, "dividers"),
+            (rollouts > 0.0, "rollouts"),
+            (
+                drawers > 0.0 && matches!(kind_of, "wood" | "strips"),
+                "dado or strip runners",
+            ),
+            (drawers > 0.0 && integrated, "integrated drawer fronts"),
+            (drawers > 0.0 && tabbed, "a bottom tab"),
+            (bottom_rails, "bottom rails"),
+            (
+                plinth_type == "notch" && plinth > 0.0,
+                "notched sides (use a plinth board)",
+            ),
+            (pilasters, "pilaster strips"),
+            (alu.is_some(), "aluminum frame doors"),
+            (
+                p["_front"] == true || p["_skins"] == true || p["_crate"] == true,
+                "a front board or skins",
+            ),
+            (
+                p["_cross_at"].as_array().is_some_and(|c| !c.is_empty()),
+                "cross dividers",
+            ),
+        ];
+        if let Some((_, what)) = refused.iter().find(|(on, _)| *on) {
+            let shape = match (bowed, curved) {
+                (true, _) => "bowed",
+                (_, true) => "curved",
+                _ => "tapered",
+            };
+            return Err(format!("a {shape} cabinet can't have {what} yet"));
+        }
+    }
     Ok(Input {
         rails,
         bottom_rails,
@@ -1203,6 +1331,9 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
         w,
         h,
         d,
+        taper,
+        bow,
+        curve,
         t,
         bt,
         plinth,
@@ -1374,4 +1505,17 @@ impl Input<'_> {
         let fronts: Vec<f64> = self.fronts().iter().map(|f| f.0).collect();
         open_above(self.h - self.plinth - 2.0 * o, self.reveal, &fronts)
     }
+}
+
+/// How far a bowed cabinet's front (`Input::bow`) is behind its frontmost point at its deepest-in
+/// one: the arc's lowest y over the width and its highest, the frontmost at y 0.
+pub fn bow_in([xc, yc, r]: [f64; 3], w: f64) -> f64 {
+    let y = |x: f64| yc - r.signum() * (r * r - (x - xc) * (x - xc)).max(0.0).sqrt();
+    let mut ys = vec![y(0.0), y(w)];
+    if (0.0..=w).contains(&xc) {
+        ys.push(y(xc));
+    }
+    let hi = ys.iter().cloned().fold(f64::MIN, f64::max);
+    let lo = ys.iter().cloned().fold(f64::MAX, f64::min);
+    hi - lo
 }

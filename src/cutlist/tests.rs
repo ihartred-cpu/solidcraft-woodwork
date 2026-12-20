@@ -1490,3 +1490,26 @@ fn aluminum_frame_doors_are_ordered_with_their_hinges() {
     // two hinges on each of the 30 in doors, three on the 36-3/4 in one
     assert_eq!(line("Blum CLIP top BLUMOTION 95").unwrap()["qty"], 7);
 }
+
+#[test]
+fn a_bent_front_is_listed_unrolled() {
+    // a door 700 high and 19 thick bent to radius 1500 over 600 across, as SolidCraft measured it
+    let door = json!({"name": "Base Door", "face_types": {"cylinder": 2, "plane": 4},
+        "volume_mm3": 7983297.892950316, "area_mm2": 889756.5691776526,
+        "bbox": {"min": [-300.0, 0.0, 0.0], "max": [300.0, 48.92, 700.0]}});
+    let [a, t, h] = super::bent(&door).unwrap();
+    assert!((t - 19.0).abs() < 1e-6 && (h - 700.0).abs() < 1e-9);
+    // its arc at the middle of its thickness: radius 1500 - 9.5 over the angle 600 spans
+    let angle = 2.0 * (300.0_f64 / 1500.0).asin();
+    assert!((a - 1490.5 * angle).abs() < 1e-6);
+    // a flat door with two holes in it is a board
+    let flat = json!({"name": "Base Door", "face_types": {"cylinder": 2, "plane": 6},
+        "volume_mm3": 7.9e6, "area_mm2": 8.9e5,
+        "bbox": {"min": [0.0, 0.0, 0.0], "max": [600.0, 19.0, 700.0]}});
+    assert!(super::bent(&flat).is_none());
+    // a flat stretcher with two round edges, 19 high and 100 wide along an arc, lies flat
+    let rail = json!({"name": "Base Rail", "face_types": {"cylinder": 2, "plane": 4},
+        "volume_mm3": 600.0 * 100.0 * 19.0, "area_mm2": 2.0 * 600.0 * 100.0 + 2.0 * 700.0 * 19.0,
+        "bbox": {"min": [0.0, 0.0, 0.0], "max": [600.0, 110.0, 19.0]}});
+    assert!(super::bent(&rail).is_none());
+}

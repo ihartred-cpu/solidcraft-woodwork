@@ -249,6 +249,11 @@ pub struct Kit {
     /// Holes made as bodies of their own (`fittings::hole`): each board and its tools, cut
     /// together in one combine by `finish`.
     holes: RefCell<Vec<(String, Vec<String>)>>,
+    /// Commands that go after the holes are cut (`later`): a tapered cabinet's fronts turned
+    /// onto the slant with their holes in them.
+    after: RefCell<Commands>,
+    /// Bodies that take no holes (`bare`).
+    bare: RefCell<Vec<String>>,
 }
 
 impl Kit {
@@ -298,6 +303,8 @@ impl Kit {
             joints: RefCell::default(),
             pieces: RefCell::default(),
             holes: RefCell::default(),
+            after: RefCell::default(),
+            bare: RefCell::default(),
         })
     }
 
@@ -439,6 +446,119 @@ impl Kit {
 
     pub fn push(&self, command: (&'static str, Value)) {
         self.commands.borrow_mut().push(command);
+    }
+
+    /// The cabinet's bodies made so far.
+    pub fn bodies(&self) -> Vec<String> {
+        self.bodies.borrow().clone()
+    }
+
+    /// A command run after every board's holes are cut (`finish`).
+    pub fn later(&self, command: (&'static str, Value)) {
+        self.after.borrow_mut().push(command);
+    }
+
+    /// A board of the cabinet that is not a box: `outline`, points (x, y) counted from the front
+    /// left bottom corner as a panel's, at height `z` and `height` high. Or with `cut` its volume
+    /// taken out of those bodies.
+    pub fn prism(
+        &self,
+        part: &str,
+        outline: &[[String; 2]],
+        z: &str,
+        height: &str,
+        cut: Option<&[String]>,
+    ) {
+        let body = format!("{} {part}", self.name);
+        let sketch = format!("{body} outline");
+        let zero = mm(0.0);
+        let corner = self.at(&zero, &zero, z);
+        self.push((
+            "sketch.create",
+            json!({"plane": {"origin": [zero, zero, corner[2]], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]},
+                   "name": sketch}),
+        ));
+        let points: Vec<Value> = (outline.iter())
+            .map(|[x, y]| {
+                let at = self.at(x, y, &zero);
+                json!([at[0], at[1]])
+            })
+            .collect();
+        self.push(("sketch.line", json!({"points": points, "closed": true})));
+        self.push(("sketch.finish", json!({})));
+        let mut args = json!({"sketch": sketch, "distance": height, "name": body});
+        match cut {
+            Some(targets) => {
+                args["operation"] = json!("cut");
+                args["targets"] = json!(targets);
+            }
+            None => {
+                args["operation"] = json!("new");
+                args["body_name"] = json!(body);
+                self.bodies.borrow_mut().push(body.clone());
+            }
+        }
+        self.push(("solid.extrude", args));
+    }
+
+    /// A board of the cabinet with arcs in its outline: as `prism`, each point with the edge
+    /// from it to the next (the last to the first).
+    pub fn shape(
+        &self,
+        part: &str,
+        outline: &[([String; 2], Edge)],
+        z: &str,
+        height: &str,
+        cut: Option<&[String]>,
+    ) {
+        let body = format!("{} {part}", self.name);
+        let sketch = format!("{body} outline");
+        let zero = mm(0.0);
+        let corner = self.at(&zero, &zero, z);
+        self.push((
+            "sketch.create",
+            json!({"plane": {"origin": [zero, zero, corner[2]], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]},
+                   "name": sketch}),
+        ));
+        let at = |[x, y]: &[String; 2]| {
+            let at = self.at(x, y, &zero);
+            json!([at[0], at[1]])
+        };
+        for (i, (from, edge)) in outline.iter().enumerate() {
+            let (start, end) = (at(from), at(&outline[(i + 1) % outline.len()].0));
+            match edge {
+                Edge::Line => self.push(("sketch.line", json!({"points": [start, end]}))),
+                Edge::Arc(centre, ccw) => self.push((
+                    "sketch.arc.center_point",
+                    json!({"center": at(centre), "start": start, "end": end, "clockwise": !ccw}),
+                )),
+            }
+        }
+        self.push(("sketch.finish", json!({})));
+        let mut args = json!({"sketch": sketch, "distance": height, "name": body});
+        match cut {
+            Some(targets) => {
+                args["operation"] = json!("cut");
+                args["targets"] = json!(targets);
+            }
+            None => {
+                args["operation"] = json!("new");
+                args["body_name"] = json!(body);
+                self.bodies.borrow_mut().push(body.clone());
+            }
+        }
+        self.push(("solid.extrude", args));
+    }
+
+    /// Notes that the body takes no holes: a bent part, pressed or bought, not machined flat.
+    pub fn bare(&self, body: &str) {
+        self.bare.borrow_mut().push(body.to_string());
+    }
+
+    /// Whether a hole into `part` is left out (`bare`).
+    pub fn is_bare(&self, part: &str) -> bool {
+        let bare = self.bare.borrow();
+        self.targets(part).iter().any(|t| bare.contains(t))
     }
 
     /// A hardware model's box, as `panel` makes a board's but not one of the cabinet's bodies,
@@ -719,6 +839,7 @@ impl Kit {
             let args = json!({"target": target, "tools": tools, "operation": "cut", "name": format!("{target} holes")});
             commands.push(("solid.combine", args));
         }
+        commands.append(&mut self.after.take());
         let features: Vec<&Value> = commands
             .iter()
             .filter(|c| {
@@ -739,6 +860,13 @@ impl Kit {
         });
         (commands, summary)
     }
+}
+
+/// An edge of a `Kit::shape` outline, from its point to the next: straight, or an arc about a
+/// centre, counter-clockwise (`true`) or clockwise.
+pub enum Edge {
+    Line,
+    Arc([String; 2], bool),
 }
 
 /// The name of a cabinet's seat on its left (L) or right (R) side: see [`Kit::seat`].
