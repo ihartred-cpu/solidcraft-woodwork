@@ -680,10 +680,8 @@ fn hinges_on_the_shared_hardware_and_the_pins_grid() {
         [&cup["diameter"], &cup["height"]],
         ["HW_cup_d", "HW_cup_depth"]
     );
-    assert!(cup["base"][2]
-        .as_str()
-        .unwrap()
-        .starts_with("0 mm + Cabinet_thickness + HW_pitch/2 + round("));
+    // the shop's 3 in from the door's lower edge, not moved onto the pins' grid
+    assert!(cup["base"][2].as_str().unwrap().ends_with("+ 76.2 mm"));
     assert_eq!(
         cup["base"][0],
         "Cabinet_width - Cabinet_reveal - HW_cup_inset - Cabinet_width/2"

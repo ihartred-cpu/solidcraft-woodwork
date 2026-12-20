@@ -43,16 +43,16 @@ fn table() -> Vec<(&'static str, &'static str, Def, To)> {
     use Def::*;
     use To::*;
     let mut all = vec![
-        ("thickness", "", Length(18.0, 3.175, 50.0), Hook),
-        ("reveal", "", Mm(2.0, 0.5, 6.0), Hook),
+        ("thickness", "", Length(19.05, 3.175, 50.0), Hook),
+        ("reveal", "", Mm(3.175, 0.5, 6.0), Hook),
         // the Cabinet dialog's defaults, so Settings starts at them (not Keep) when none is stored
         ("material", "", Choice("Birch plywood"), Hook),
         ("handles", "", Choice("none"), Cabinets),
         // `handles` is the drawer fronts' (Drawers settings), these the doors' (Doors)
         ("door_handles", "", Choice("none"), Cabinets),
-        ("joints", "", Choice("dowels"), Cabinets),
+        ("joints", "", Choice("confirmat"), Cabinets),
         ("finger_bottom", "", Choice("no"), Cabinets),
-        ("joints_inner", "", Choice("dowels"), Box),
+        ("joints_inner", "", Choice("confirmat"), Box),
         ("biscuit", "", Choice("20"), Cabinets),
         ("pocket_face", "", Choice("outside"), Cabinets),
         ("hardware_models", "", Choice("on"), Cabinets),
@@ -64,7 +64,7 @@ fn table() -> Vec<(&'static str, &'static str, Def, To)> {
         ("drawer_front", "", Choice("separate"), Box),
         ("fastener_models", "", Choice("off"), Cabinets),
         ("back", "", Choice("groove"), Box),
-        ("back_thickness", "", Length(6.0, 3.175, 50.0), Box),
+        ("back_thickness", "", Length(6.35, 3.175, 50.0), Box),
         ("drawer_thickness", "", Length(12.0, 10.0, 25.0), Box),
         ("drawer_bottom", "", Length(6.0, 3.175, 19.0), Box),
         ("drawer_side_height", "", Length(0.0, 0.0, 1000.0), Box),
@@ -90,9 +90,9 @@ fn table() -> Vec<(&'static str, &'static str, Def, To)> {
         ("alu_finish", "", Choice("gunmetal"), Cabinets),
         ("alu_insert", "", Choice("satin"), Cabinets),
         // `plinth` is Cabinet's Yes or No (`design`)
-        ("plinth", "", Length(100.0, 0.0, 500.0), Nothing),
+        ("plinth", "", Length(101.6, 0.0, 500.0), Nothing),
         ("plinth_type", "", Choice("board"), Cabinets),
-        ("plinth_setback", "", Length(50.0, 0.0, 200.0), Cabinets),
+        ("plinth_setback", "", Length(76.2, 0.0, 200.0), Cabinets),
         ("labels", "", Choice("no"), Cabinets),
         ("cleat_height", "", Length(90.0, 3.175, 500.0), Cabinets),
         ("cleat_thickness", "", Length(18.0, 3.175, 50.0), Cabinets),

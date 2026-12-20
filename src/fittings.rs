@@ -7,6 +7,11 @@ use serde_json::{json, Value};
 
 pub const PITCH: f64 = 32.0; // 32 mm system: shelf pin holes
 pub const PIN_SETBACK: f64 = 37.0; // pin rows, from the front and from the back of the shelf
+                                   // The shop's line bore (custom branch, box cabinets): the front row 43 mm from the side's front
+                                   // edge, the rear row 75 mm from its rear edge, 10 mm deep.
+pub const LINE_BORE_FRONT: f64 = 43.0;
+pub const LINE_BORE_REAR: f64 = 75.0;
+const LINE_BORE_DEPTH: f64 = 10.0;
 pub const PIN_D: f64 = 5.0;
 /// A shelf pilaster strip's width and thickness, and so its dado's (#264).
 pub const STRIP: [f64; 2] = [16.0, 5.0];
@@ -21,7 +26,7 @@ pub const DOOR_GAP: f64 = 2.0; // the default reveal: around and between the fro
 pub const CUP_D: f64 = 35.0; // hinge cup
 pub const CUP_DEPTH: f64 = 13.0;
 pub const CUP_CENTRE: f64 = 22.5; // from the door edge: 5 mm of wood outside the cup
-pub const CUP_FROM_END: f64 = 100.0; // from the door's top and bottom
+pub const CUP_FROM_END: f64 = 76.2; // from the door's top and bottom: the shop's 3 in
 pub const HANDLE_D: f64 = 5.0; // screw hole for a knob or pull
 pub const PULL: f64 = 128.0; // between the two screws of a pull
 pub const HANDLE_EDGE: f64 = 50.0; // on a door: from its opening edge
@@ -54,7 +59,7 @@ pub fn on_pin_row_mm(over: f64, clear_h: f64) -> f64 {
 
 /// How deep a pin hole goes into a panel it must not come through.
 pub fn blind_pin(thickness: &str) -> String {
-    format!("min({thickness} - {}, {})", mm(5.0), mm(12.0))
+    format!("min({thickness} - {}, {})", mm(5.0), mm(LINE_BORE_DEPTH))
 }
 
 /// Pin holes in one panel.
@@ -65,9 +70,9 @@ pub struct PinRows<'a> {
     /// The way into the panel, and its depth.
     pub into: [i32; 3],
     pub depth: &'a str,
-    /// The way to the second row, and what the two rows are `PIN_SETBACK` in from.
+    /// The way to the second row, and how far it is from the first.
     pub across: [i32; 3],
-    pub run: &'a str,
+    pub spacing: String,
 }
 
 /// One hole, repeated up the panel to `top_row` and across to the second row.
@@ -89,7 +94,7 @@ pub fn pin_rows(kit: &Kit, top_row: &str, rows: PinRows) -> [(&'static str, Valu
                 "features": [feature], "name": format!("{name} {part} pin rows"),
                 "dir1": [0, 0, 1], "count1": format!("{top_row} - 1"), "spacing1": mm(PITCH),
                 "dir2": rows.across, "count2": 2,
-                "spacing2": format!("{} - {}", rows.run, mm(2.0 * PIN_SETBACK)),
+                "spacing2": rows.spacing,
             }),
         ),
     ]

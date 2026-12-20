@@ -60,7 +60,15 @@ pub const COUNTS: [&str; 9] = [
 ];
 
 // A screw from the face board's outside into the other's end: clearance, pilot, length.
-const CONFIRMAT: [f64; 3] = [7.0, 5.0, 50.0];
+// The shop drills a Confirmat's face board 8 mm through (custom branch).
+const CONFIRMAT: [f64; 3] = [8.0, 5.0, 50.0];
+// The shop's Confirmat row (custom branch, from its CV standard): the first screw 37 mm from the
+// joint's front end, then every 96 mm on the 32 mm grid, none closer than 32 mm to the back; a
+// joint too short for two gets one in its middle. It replaces `joint_edge` and `joint_spacing`
+// for Confirmat joints.
+pub const CF_FIRST: f64 = 37.0;
+pub const CF_PITCH: f64 = 96.0;
+pub const CF_BACK: f64 = 32.0;
 const SCREW: [f64; 3] = [4.5, 3.0, 50.0]; // a 4 x 50 mm chipboard screw
 
 /// The `biscuit` field's slots: the slot's length along the joint, depth into each board and
@@ -495,8 +503,27 @@ impl<'a> Joinery<'a> {
     pub fn joint_by(&self, method: &str, j: &Joint) {
         let method = method.to_string();
         let (spacing, edge) = (self.size("joint_spacing"), self.size("joint_edge"));
-        let count = format!("max(2, ceil(({} - 2*{edge}) / {spacing}) + 1)", j.run);
-        let pitch = format!("({} - 2*{edge}) / ({count} - 1)", j.run);
+        // The shop's Confirmat row: whole pitches from the first screw, two at least. A joint
+        // too short for 96 mm takes the 32 mm grid's 64 or 32 (a 4-1/2 in stretcher: 37 and 69).
+        // ponytail: under 101 mm (37 + 32 + 32) the two screws are 32 mm apart and may come
+        // closer than 32 mm to the back; the shop's joints are longer.
+        let shop = method == "confirmat" && !j.between;
+        let room = format!("({} - {} - {})", j.run, mm(CF_FIRST), mm(CF_BACK));
+        let pitch = match shop {
+            true => format!(
+                "min({}, max({grid}, floor({room} / {grid}) * {grid}))",
+                mm(CF_PITCH),
+                grid = mm(crate::fittings::PITCH)
+            ),
+            false => format!(
+                "({} - 2*{edge}) / (max(2, ceil(({} - 2*{edge}) / {spacing}) + 1) - 1)",
+                j.run, j.run
+            ),
+        };
+        let count = match shop {
+            true => format!("max(2, floor({room} / ({pitch})) + 1)"),
+            false => format!("max(2, ceil(({} - 2*{edge}) / {spacing}) + 1)", j.run),
+        };
         let fixed = j
             .fixed
             .map(|(s0, n, step, k)| (mm(s0), n.to_string(), mm(step), k));
@@ -512,6 +539,7 @@ impl<'a> Joinery<'a> {
             (true, true) => shift(&j.at, j.along, &format!("{} / 4", j.run)),
             (true, _) => shift(&j.at, j.along, &format!("{} / 2", j.run)),
             (_, true) => shift(&j.at, j.along, &format!("{edge} + {pitch} / 2")),
+            _ if shop => shift(&j.at, j.along, &mm(CF_FIRST)),
             _ => shift(&j.at, j.along, edge),
         };
         let count = match j.between && !single {

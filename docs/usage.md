@@ -488,6 +488,14 @@ needs them. Change one in Parameters and every cabinet's holes follow:
 - The screw holes in the sides go `HW_screw_depth` deep, but never closer than 3 mm to the
   outside: in a thin panel they stop short.
 
+### Shop construction (this branch only)
+
+New cabinets follow the shop's standard: 3/4 in boards, a 1/4 in back in a 1/2 in deep groove
+3/4 in from the rear, nailers behind the back (under the top of a base, top and bottom of a
+wall cabinet, three on a tall one), 6 in top rails, a 4-1/2 in stretcher under drawers over
+doors, Confirmat 37 mm from the front and every 96 mm, shelf pin rows 43 mm from the front and
+75 mm from the rear, and hinge cups 3 in from the door's ends.
+
 ### Top and bottom rails
 
 ![A drawer cabinet with top rails instead of a full top.](images/rails.png)

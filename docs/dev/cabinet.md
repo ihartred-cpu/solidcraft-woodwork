@@ -737,6 +737,30 @@ Element's AF Doors technical manual v3.26, as the shop's Pytha wizard has them. 
 `ponytail:` comments in `alu` and `doors` (AF017's insert depth assumed, leather's weight
 assumed, inset doors per compartment weighed as shared, hinges not modelled, corner doors flat).
 
+## Shop construction (custom only)
+
+The custom branch builds the shop's carcass (its Pytha cabinet wizard's standard) with fixed
+values, no new fields:
+- Defaults: 3/4 in boards, a 1/4 in back, a 1/8 in reveal, a 34-1/2 in cabinet (a 30-1/2 in box
+  on a 4 in plinth), 23-5/8 in deep, the plinth board 3 in back, Confirmat for the carcass and
+  inside (`settings::table`, the Cabinet and Settings dialogs' defaults).
+- Back groove `GROOVE_INSET` 3/4 in from the rear, `GROOVE_DEPTH` 1/2 in deep, leaving
+  `GROOVE_WALL` 1/4 in (half the board at least).
+- Top and bottom rails `RAIL_D` 6 in.
+- Nailers (`NAILER_H`, 3/4 x 2-3/4 in, `Rail nailer top|bottom|middle`) between the sides behind
+  a grooved back: a base under the top, a cabinet without a plinth top and bottom, one on a
+  plinth `TALL_H` or taller a third midway. Not with a cleat or hanging rail, or under skins;
+  not drilled.
+- Confirmat (`joint::CF_*`): 8 mm through the face board, the first 37 mm from the joint's
+  front end, every 96 mm (64 or 32 on a shorter joint), none closer than 32 mm to the back;
+  `joint_edge` and `joint_spacing` do not apply to it.
+- The rail under drawers over doors is a 4-1/2 in stretcher (`STRETCHER_D`); under doors over
+  drawers it stays a full board.
+- Line bore (`fittings::LINE_BORE_*`, box cabinets): the front row 43 mm from the side's front,
+  the rear 75 mm from its rear (37 mm in front of the back at most), 10 mm deep. Corner cabinets
+  keep 37 / 37.
+- Hinge cups `CUP_FROM_END` 3 in from the door's ends, not moved onto the pins' grid.
+
 ## Rules moved from CLAUDE.md: hinges, links, remembered values
 
 - **A hinge follows the parameters.** `Kit::hinge` makes the hinge line twice, as a

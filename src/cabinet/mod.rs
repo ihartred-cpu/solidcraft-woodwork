@@ -13,7 +13,8 @@ mod input;
 mod rollouts;
 
 use crate::fittings::{
-    self, PinRows, CLIP, HANDLE_D, LEG_INSET, PIN_SETBACK, PITCH, STRIP, STRIP_SETBACK,
+    self, PinRows, CLIP, HANDLE_D, LEG_INSET, LINE_BORE_FRONT, LINE_BORE_REAR, PIN_SETBACK, PITCH,
+    STRIP, STRIP_SETBACK,
 };
 use crate::joint::{Joinery, Joint, BOTTOM, CARCASS, INNER};
 use crate::kit::{check, mm, Kit};
@@ -21,9 +22,22 @@ use crate::Commands;
 use input::Input;
 use serde_json::{json, Value};
 
-const GROOVE_INSET: f64 = 12.0; // back groove, from the rear edge
-const RAIL_D: f64 = 100.0; // the rails instead of a top (`top` rails), front to back
+// The shop's standard (custom branch): the back groove 3/4 in from the rear edge, 1/2 in deep
+// in a 3/4 in board, so the back stands 1 in in from the rear with a 1/4 in back.
+const GROOVE_INSET: f64 = 19.05; // back groove, from the rear edge
+const GROOVE_DEPTH: f64 = 12.7; // at most; the groove leaves 1/4 in of the board, half of it at least
+const GROOVE_WALL: f64 = 6.35;
+const RAIL_D: f64 = 152.4; // the rails instead of a top (`top` rails), front to back: the shop's 6 in
 const BACK_RAIL_H: f64 = 100.0; // the back rails' height (`back` rails, #306)
+                                // The shop's drawer stretcher (custom branch): under the drawers of a drawers-over-doors
+                                // cabinet the rail is 4-1/2 in deep, front to back, not a full shelf.
+const STRETCHER_D: f64 = 114.3;
+// The shop's nailers (custom branch): 3/4 x 2-3/4 in strips behind a grooved back, between the
+// sides, their rear faces flush with the sides' rear edges (the groove's inset deep). A base
+// (on a plinth) gets one under the top, a wall cabinet (no plinth) one under the top and one on
+// the bottom, a tall cabinet (`TALL_H` or more, on a plinth) a third midway.
+const NAILER_H: f64 = 69.85;
+const TALL_H: f64 = 1500.0;
 const PLAY: f64 = 0.5; // an egg-crate notch's play round the rib it takes, mm
 
 /// What the steps of a build share: the checked input, and the sizes as expressions.
@@ -978,7 +992,13 @@ impl Cabinet<'_> {
                 Some(g) => (format!("{et} - {g}"), format!("{} + 2*{g}", self.eiw)),
                 None => (et.clone(), self.eiw.clone()),
             };
-            panel("Rail", [&x0, ein, rail], [&wide, eshelf_d, et], false);
+            // under the drawers the shop's 4-1/2 in stretcher; over them (doors above) the rail
+            // stays a full board, the doors' compartment's floor
+            let rail_d = match input.drawers_top {
+                true => format!("min({}, {eshelf_d})", mm(STRETCHER_D)),
+                false => eshelf_d.clone(),
+            };
+            panel("Rail", [&x0, ein, rail], [&wide, &rail_d, et], false);
             for (side, x, into) in [("Side L", et, 1), ("Side R", &right_x, -1)] {
                 let joint = Joint {
                     face: side.into(),
@@ -987,7 +1007,7 @@ impl Cabinet<'_> {
                     into: [into, 0, 0],
                     out: [0, 0, 1],
                     along: [0, 1, 0],
-                    run: eshelf_d.clone(),
+                    run: rail_d.clone(),
                     single: false,
                     between: false,
                     fixed: None,
@@ -1053,7 +1073,12 @@ impl Cabinet<'_> {
                 // Cut the back panel's own volume out of the carcass first: stopped grooves
                 // that fit exactly. In front of a mount board, by its thickness.
                 let inset = emount.as_ref().map_or(mm(GROOVE_INSET), |m| m[0].clone());
-                let g = format!("min({et}/2, {})", mm(10.0)); // groove depth
+                // groove depth
+                let g = format!(
+                    "max(min({et} - {}, {}), {et}/2)",
+                    mm(GROOVE_WALL),
+                    mm(GROOVE_DEPTH)
+                );
                 let corner = [
                     format!("{et} - {g}"),
                     format!("{ed} - {inset} - {ebt}"),
@@ -1077,6 +1102,26 @@ impl Cabinet<'_> {
                     Some(&sides),
                 );
                 panel("Back", corner, size, false);
+                // ponytail: no nailers in front of a mount board (cleat or hanging rail, which
+                // take that place) or under skins; screwed at assembly, no joinery drilled.
+                if emount.is_none() && !self.inside.skins {
+                    let nh = mm(NAILER_H);
+                    let y = format!("{ed} - {}", mm(GROOVE_INSET));
+                    let top = format!("{eh} - {et} - {nh}");
+                    let mut nailers = vec![("Rail nailer top", top.clone())];
+                    if input.plinth <= 0.0 || input.h >= TALL_H {
+                        nailers.push(("Rail nailer bottom", bottom_top.clone()));
+                    }
+                    if input.plinth > 0.0 && input.h >= TALL_H {
+                        let mid = format!("({bottom_top} + {top}) / 2");
+                        nailers.push(("Rail nailer middle", mid));
+                    }
+                    for (part, z) in nailers {
+                        let corner = [et.as_str(), &y, &z];
+                        let size = [self.eiw.as_str(), &mm(GROOVE_INSET), &nh];
+                        panel(part, corner, size, false);
+                    }
+                }
             }
             "rabbet" => {
                 // Rabbets along the rear edge of the sides and bottom (and the top): the
@@ -1437,15 +1482,26 @@ impl Cabinet<'_> {
             });
         }
         let z = format!("{base} + {}", mm(2.0 * PITCH));
+        // The shop's line bore: 43 mm from the side's front edge, 75 mm from its rear edge (or
+        // 37 mm in front of the back, where the back stands further forward), behind inset
+        // fronts 37 mm behind the front board.
+        let front = format!("max({}, {ein} + {})", mm(LINE_BORE_FRONT), mm(PIN_SETBACK));
+        let rear = format!(
+            "min({} - {}, {ein} + {} - {})",
+            self.eside_d,
+            mm(LINE_BORE_REAR),
+            self.eshelf_d,
+            mm(PIN_SETBACK)
+        );
         let mut drill = Vec::new();
         for (part, x, depth, direction) in rows {
             let rows = PinRows {
                 part: &part,
-                position: kit.at(&x, &format!("{ein} + {}", mm(PIN_SETBACK)), &z),
+                position: kit.at(&x, &front, &z),
                 into: [direction, 0, 0],
                 depth: &depth,
                 across: [0, 1, 0],
-                run: &self.eshelf_d,
+                spacing: format!("({rear}) - ({front})"),
             };
             drill.extend(fittings::pin_rows(kit, top_row, rows));
         }

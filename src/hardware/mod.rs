@@ -72,20 +72,12 @@ pub fn parameters(design: &Value) -> Commands {
         .collect()
 }
 
-// ponytail: the grid is `HW_pitch` and the plates stand `HW_setback` behind the front; the pin
-// rows' are `fittings::PITCH` and `PIN_SETBACK`: they part when either is changed in Parameters.
-/// A hinge cup's height `z` moved to the nearest place where its plate's two screw holes,
-/// `HW_pitch` apart about it, are on the shelf pins' grid: whole pitches above `base`, the
-/// bottom panel's top face (or the rail's, under doors over drawers). At most half a pitch.
-pub fn on_grid(z: &str, base: &str) -> String {
-    format!("{base} + HW_pitch/2 + round(({z} - ({base}) - HW_pitch/2) / HW_pitch) * HW_pitch")
-}
-
 /// The hinge cups' heights on a door from `z0` up to `z1`, `door_h` mm high
-/// (`fittings::cup_heights`), each moved onto the pins' grid over `base` (`on_grid`).
-pub fn cups(z0: &str, z1: &str, door_h: f64, base: &str) -> Vec<String> {
-    let cups = fittings::cup_heights(z0, z1, door_h);
-    cups.iter().map(|z| on_grid(z, base)).collect()
+/// (`fittings::cup_heights`). The shop's standard (custom branch): the cups stay exactly
+/// `CUP_FROM_END` from the door's ends and the plates' holes are drilled where they fall, not
+/// moved onto the pins' grid as before. `base` is unused.
+pub fn cups(z0: &str, z1: &str, door_h: f64, _base: &str) -> Vec<String> {
+    fittings::cup_heights(z0, z1, door_h)
 }
 
 /// A door's hinge cups (`<Door> hinge cup n`), `HW_cup_d` wide and `HW_cup_depth` deep, at

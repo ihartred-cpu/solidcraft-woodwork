@@ -22,21 +22,6 @@ fn a_cabinet_uses_them_with_fronts_only() {
 }
 
 #[test]
-fn a_cup_goes_where_its_plate_is_on_the_pins_grid() {
-    let z = on_grid("Z", "B");
-    assert_eq!(
-        z,
-        "B + HW_pitch/2 + round((Z - (B) - HW_pitch/2) / HW_pitch) * HW_pitch"
-    );
-    // the same in numbers: base 118 (100 plinth, 18 bottom), cup wanted at 202 (a door from
-    // 102, 100 up): 118 + 16 + round(68 / 32) * 32 = 198, plate holes at 182 and 214, pins
-    // at 118 + 32k: 182 = 118 + 64 and 214 = 118 + 96
-    let snapped = |z: f64, base: f64| base + 16.0 + ((z - base - 16.0) / 32.0).round() * 32.0;
-    assert_eq!(snapped(202.0, 118.0), 198.0);
-    assert!((snapped(202.0, 118.0) - 202.0).abs() <= 16.0);
-}
-
-#[test]
 fn a_screw_hole_stops_short_of_a_thin_sides_outside() {
     assert_eq!(screw_depth("T"), "min(HW_screw_depth, T - 3 mm)");
     let (commands, _) = crate::cabinet::build(&json!({"drawers": 1, "thickness": 9})).unwrap();
@@ -407,8 +392,8 @@ fn a_door_takes_hinges_by_its_height() {
     );
     // the ends first, as before, then evenly between them
     let cups = crate::fittings::cup_heights("A", "B", 1700.0);
-    assert_eq!(cups[..2], ["A + 100 mm", "B - 100 mm"]);
-    assert_eq!(cups[2], "A + 100 mm + (B - (A) - 2*100 mm) * 1 / 3");
+    assert_eq!(cups[..2], ["A + 76.2 mm", "B - 76.2 mm"]);
+    assert_eq!(cups[2], "A + 76.2 mm + (B - (A) - 2*76.2 mm) * 1 / 3");
 }
 
 #[test]

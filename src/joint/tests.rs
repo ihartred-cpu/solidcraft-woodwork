@@ -78,7 +78,7 @@ fn confirmat_is_a_clearance_hole_through_the_side_and_a_pilot_in_the_end() {
     let (commands, _) = crate::cabinet::build(&p).unwrap();
     let clear = find(&commands, "K joint Side R Bottom confirmat");
     assert_eq!(clear["targets"], json!(["K Side R"]));
-    assert_eq!(clear["diameter"], "7 mm");
+    assert_eq!(clear["diameter"], "8 mm");
     assert_eq!(clear["axis"], json!([-1, 0, 0]));
     let x = clear["base"][0].as_str().unwrap();
     assert!(
@@ -108,11 +108,11 @@ fn rails_get_one_fastener_in_the_middle_of_each() {
     let front = find(&commands, "S joint Side L Rail front dowels");
     assert_eq!(front["targets"], json!(["S Side L", "S Rail front"]));
     let y = front["base"][1].as_str().unwrap();
-    assert!(y.starts_with("0 mm + (100 mm / 2)"), "{y}");
+    assert!(y.starts_with("0 mm + (152.4 mm / 2)"), "{y}");
     let back = find(&commands, "S joint Side R Rail back dowels");
     let y = back["base"][1].as_str().unwrap();
     assert!(
-        y.contains("S_back_thickness) - 100 mm + (100 mm / 2)"),
+        y.contains("S_back_thickness) - 152.4 mm + (152.4 mm / 2)"),
         "{y}"
     );
     // the bottom's two joints as on any cabinet, in one pattern
@@ -206,7 +206,7 @@ fn dividers_and_the_rail_take_the_second_method() {
     let row = row(&commands, "K joint Top Divider 1 confirmat");
     let count = row["count1"].as_str().unwrap();
     assert!(
-        count.contains("(K_depth - 12 mm - K_back_thickness)"),
+        count.contains("(K_depth - 19.05 mm - K_back_thickness)"),
         "{count}"
     );
     // sides and dividers: two depths, two patterns
@@ -225,7 +225,8 @@ fn dividers_and_the_rail_take_the_second_method() {
     assert_eq!(dowel["targets"], json!(["M Side R", "M Rail"]));
     let y = dowel["base"][1].as_str().unwrap();
     assert!(y.starts_with("M_thickness + (M_joint_edge)"), "{y}");
-    assert_eq!(named(&commands, " row"), 1);
+    // the shop's 4-1/2 in stretcher under the drawers: its own row, apart from the shelf's
+    assert_eq!(named(&commands, " row"), 2);
     // no dividers, rail or shelves: the second method is not read
     let (plain, _) =
         crate::cabinet::build(&json!({"name": "K", "shelves": 0, "joints_inner": "glue"})).unwrap();
@@ -864,4 +865,20 @@ fn solid_stretches_leave_out_what_is_blocked() {
         [[10.5, 80.0]]
     );
     assert!(solid(0.0, 10.0, &[[0.5, 9.5]]).is_empty());
+}
+
+#[test]
+fn the_shops_confirmat_row_starts_37_from_the_front_every_96() {
+    let p = json!({"name": "K", "joints": "confirmat", "back": "overlay"});
+    let (commands, _) = crate::cabinet::build(&p).unwrap();
+    let clear = find(&commands, "K joint Side L Bottom confirmat");
+    assert_eq!(clear["diameter"], "8 mm");
+    let y = clear["base"][1].as_str().unwrap();
+    assert!(y.starts_with("0 mm + (37 mm)"), "{y}");
+    let row = row(&commands, "K joint Side L Bottom confirmat");
+    let pitch = row["spacing1"].as_str().unwrap();
+    assert!(pitch.starts_with("min(96 mm, max(32 mm, floor("), "{pitch}");
+    let count = row["count1"].as_str().unwrap();
+    assert!(count.starts_with("max(2, floor(("), "{count}");
+    assert!(count.contains("- 37 mm - 32 mm)"), "{count}");
 }

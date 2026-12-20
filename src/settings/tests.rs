@@ -7,7 +7,7 @@ fn patch_keeps_only_what_was_set_in_mm() {
     assert_eq!(
         patch(&params, &Value::Null).unwrap(),
         // Units is kept too: the other sections use it
-        json!({"settings": {"material": "MDF", "thickness": 19.05, "reveal": 3.0, "units": "in"}})
+        json!({"settings": {"material": "MDF", "reveal": 3.0, "units": "in"}})
     );
     let params = json!({"units": "mm", "plinth": 150, "plinth_type": "legs"});
     assert_eq!(
@@ -66,10 +66,10 @@ fn settings_dialog_starts_at_stored_values_or_cabinet_defaults() {
         &json!({"units": "mm", "section": "all"}),
         &stored,
     );
-    assert_eq!(mm["thickness"], json!({"default": 18.0}));
+    assert_eq!(mm["thickness"], json!({"default": 19.05}));
     assert_eq!(mm["reveal"], json!({"default": 3.0}));
     assert_eq!(mm["joints"], json!({"default": "cam"}));
-    assert_eq!(mm["joints_inner"], json!({"default": "dowels"}));
+    assert_eq!(mm["joints_inner"], json!({"default": "confirmat"}));
     assert_eq!(mm["dowel_d"], json!({"default": 10.0}));
     assert_eq!(mm["joint_spacing"], json!({"default": 250.0}));
     assert_eq!(mm["hinge_angle"], json!({"default": "165"}));
@@ -85,7 +85,7 @@ fn settings_dialog_starts_at_stored_values_or_cabinet_defaults() {
     );
     assert_eq!(empty["material"], json!({"default": "Birch plywood"}));
     assert_eq!(mm.as_object().unwrap().len(), table().len(), "{mm}");
-    assert_eq!(mm["plinth"], json!({"default": 100.0}));
+    assert_eq!(mm["plinth"], json!({"default": 101.6}));
     assert_eq!(mm["kerf"], json!({"default": 4.0}));
     assert_eq!(mm["worktop_material"], json!({"default": "Oak"}));
     assert_eq!(mm["see_through"], json!({"default": "off"}));
@@ -94,7 +94,7 @@ fn settings_dialog_starts_at_stored_values_or_cabinet_defaults() {
         &json!({"units": "in"}),
         &json!({"document": null}),
     );
-    assert_eq!(inch["thickness"]["default"], 0.708661);
+    assert_eq!(inch["thickness"]["default"], 0.75);
     assert_eq!(inch["joint_spacing"]["default"], 9.84252);
 }
 
@@ -117,7 +117,7 @@ fn design_fills_new_cabinets_from_the_settings() {
     // a corner: no dado, nothing inside, no drawers
     let mut p = json!({});
     design("corner", &mut p, &stored);
-    assert_eq!(p["joints"], "dowels");
+    assert_eq!(p["joints"], "confirmat");
     assert!(
         p.get("joints_inner").is_none() && p.get("slide_type").is_none(),
         "{p}"
@@ -127,7 +127,7 @@ fn design_fills_new_cabinets_from_the_settings() {
     let mut p = json!({"joints": "none"});
     design("cabinet", &mut p, &json!({}));
     assert_eq!(p["joints"], "none");
-    assert_eq!(p["joints_inner"], "dowels");
+    assert_eq!(p["joints_inner"], "confirmat");
     assert_eq!(p["cam_bolt"], 35.0);
     // the strip runners' sizes (#146): stored, or 12 x 18 mm; box cabinets only
     assert_eq!(
@@ -174,10 +174,10 @@ fn the_slide_position_is_design_wide_and_applied_to_the_cabinets() {
 #[test]
 fn patch_leaves_out_numbers_as_stored_or_default() {
     let stored = json!({"document": {"settings": {"plinth": 100}}});
-    let params = json!({"units": "in", "plinth": 3.937008, "reveal": 2, "thickness": 0.75});
+    let params = json!({"units": "in", "plinth": 3.937008, "reveal": 3.175, "thickness": 0.75});
     assert_eq!(
         patch(&params, &stored).unwrap(),
-        json!({"settings": {"thickness": 19.05, "units": "in"}})
+        json!({"settings": {"units": "in"}})
     );
 }
 
@@ -199,16 +199,16 @@ fn camera_is_stored_and_only_leave_skips_the_fit() {
 
 #[test]
 fn joinery_is_design_wide_not_a_cabinet_default() {
-    let stored = json!({"document": {"settings": {"joints": "confirmat", "material": "MDF"}}});
+    let stored = json!({"document": {"settings": {"joints": "dowels", "material": "MDF"}}});
     let reply = fields("cabinet", &json!({}), &stored);
     assert_eq!(reply.as_object().unwrap().len(), 1, "{reply}");
     let patched = patch(&json!({"joints": "none"}), &Value::Null).unwrap();
     assert_eq!(patched, json!({"settings": {"joints": "none"}}));
     // the default, or what is stored, is left out
-    let same = json!({"joints": "dowels", "dowel_d": 8, "hinge_angle": "keep"});
+    let same = json!({"joints": "confirmat", "dowel_d": 8, "hinge_angle": "keep"});
     assert_eq!(patch(&same, &Value::Null).unwrap(), json!({"settings": {}}));
     assert_eq!(
-        patch(&json!({"joints": "confirmat"}), &stored).unwrap(),
+        patch(&json!({"joints": "dowels"}), &stored).unwrap(),
         json!({"settings": {}})
     );
     let inch = patch(&json!({"units": "in", "dowel_d": 0.25}), &Value::Null).unwrap();
@@ -235,7 +235,7 @@ fn plinth_yes_takes_settings_no_takes_none_and_the_rest_is_filled() {
     assert_eq!(p["labels"], true);
     assert_eq!(p["double_dividers"], false);
     assert_eq!(p["back_thickness"], 0.314961);
-    assert_eq!(p["plinth_setback"], 1.968504);
+    assert_eq!(p["plinth_setback"], 3.0);
     let mut p = json!({"plinth": "no"});
     design("corner", &mut p, &stored);
     assert_eq!(p["plinth"], 0.0);
@@ -290,7 +290,7 @@ fn edit_plinth_yes_keeps_a_plinth_and_gives_one_from_the_settings() {
 
 #[test]
 fn apply_brings_a_cabinet_to_the_settings_and_skips_one_that_has_them() {
-    let stored = json!({"document": {"settings": {"thickness": 19, "joints": "confirmat",
+    let stored = json!({"document": {"settings": {"thickness": 19, "joints": "dowels",
         "plinth": 120, "plinth_type": "legs"}}});
     let mut built = json!({"units": "mm", "thickness": 18.0, "plinth": 0.0});
     design("cabinet", &mut built, &json!({}));
@@ -299,7 +299,7 @@ fn apply_brings_a_cabinet_to_the_settings_and_skips_one_that_has_them() {
     assert_eq!(changed, ["joints", "thickness"]);
     assert_eq!(
         (&p["thickness"], &p["joints"]),
-        (&json!(19.0), &json!("confirmat"))
+        (&json!(19.0), &json!("dowels"))
     );
     // no plinth: it keeps none
     assert_eq!(p["plinth"], 0.0);
@@ -330,7 +330,7 @@ fn apply_follows_changed_defaults_and_keeps_what_was_chosen() {
     built["_defaults"] = defaults("cabinet", &json!("mm"), &json!({}));
     let stored = json!({"document": {"settings": {"handles": "knob", "fronts": "inset",
         "back": "none", "handle_position": "top", "labels": "yes", "plinth_type": "legs",
-        "joints": "confirmat"}}});
+        "joints": "dowels"}}});
     let (p, mut changed) = apply("cabinet", &built, &stored, false).unwrap();
     changed.sort();
     // what still had the old default follows the settings
@@ -476,7 +476,7 @@ fn a_section_dialog_gets_only_its_fields() {
         .to_vec();
     wanted.sort();
     assert_eq!(keys, wanted);
-    assert_eq!(joinery["joints"]["default"], "dowels");
+    assert_eq!(joinery["joints"]["default"], "confirmat");
     // a size outside General says its unit, set there; General has Units
     assert_eq!(joinery["dowel_d"]["hint"], "In mm, as set in General");
     let stored_in = json!({"document": {"settings": {"units": "in", "dowel_d": 6.35}}});
@@ -838,8 +838,8 @@ fn a_torsion_box_starts_at_birch_plywood() {
 fn a_torsion_box_takes_the_stored_panel_thickness() {
     let stored = json!({"document": {"settings": {"thickness": 25.0}}});
     assert_eq!(panel_thickness(&stored), 25.0);
-    assert_eq!(panel_thickness(&json!({})), 18.0);
+    assert_eq!(panel_thickness(&json!({})), 19.05);
     // out of its bounds: the default
     let odd = json!({"document": {"settings": {"thickness": 90.0}}});
-    assert_eq!(panel_thickness(&odd), 18.0);
+    assert_eq!(panel_thickness(&odd), 19.05);
 }

@@ -951,7 +951,7 @@ impl Corner<'_> {
                 into,
                 depth: &blind,
                 across,
-                run: &run,
+                spacing: format!("{run} - {}", mm(2.0 * PIN_SETBACK)),
             };
             drill.extend(fittings::pin_rows(kit, top_row, rows));
         }
