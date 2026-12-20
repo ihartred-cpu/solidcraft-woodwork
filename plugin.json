@@ -164,10 +164,10 @@
         "slots": [{ "kind": "menu", "name": "Shape run" }, { "kind": "ribbon", "name": "Shape run" }],
         "input_schema": {
           "type": "object", "x-solidcraft-icon": "icons/run.svg", "x-solidcraft-field-order": "declared",
-          "required": ["shape", "value", "rebuild_anyway"],
+          "required": ["shape", "value", "bow", "curve", "rebuild_anyway"],
           "properties": {
             "selection": { "type": "array", "title": "Cabinets", "description": "A board of each box cabinet of one straight run." },
-            "shape": { "type": "string", "title": "Shape", "default": "taper",
+            "shape": { "type": "string", "title": "Shape", "description": "How the run's fronts go: tapered, bowed, curved round a ring, or square again.", "default": "taper",
               "oneOf": [
                 { "const": "taper", "title": "Taper fronts to", "description": "The fronts straight from the leftmost cabinet's depth to Depth at the right end." },
                 { "const": "bow", "title": "Bow fronts by", "description": "The fronts on one arc, its middle Bow out (negative: in); the fronts are bent." },

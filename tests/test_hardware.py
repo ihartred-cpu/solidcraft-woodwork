@@ -13,11 +13,10 @@ def change(name, expression):
 
 
 def test_hinges_cut_cups_and_plate_holes(approval):
-    # Two doors on a 600 x 720 x 560 cabinet: a 35 mm cup 22.5 mm in from each door's hinge edge,
-    # 13 deep from its back face (y = -282), about 100 mm from its ends, on the pins' grid (z = 98 and 610, from the bottom panel's top
-    # face at 18: 18 + 16 + 32k); and a plate's
-    # two 5 mm holes, 10 deep, in each side's inner face, 37 behind its front edge (the pins'
-    # line), 16 above and below each cup.
+    # Two doors on the shop's 600 x 876.3 x 600.075 cabinet: a 35 mm cup 22.5 mm in from each
+    # door's hinge edge, 13 deep from its back face, 3 in (76.2 mm) from its ends; and a plate's
+    # two 5 mm holes, 10 deep, in each side's inner face, 37 behind its front edge, 16 above and
+    # below each cup.
     looked = [MEASURE, faces("Cabinet Door L"), faces("Cabinet Door R"), faces("Cabinet Side L"), faces("Cabinet Side R")]
     results = cli([plugin(approval, "cabinet", {"doors": 2}), *looked,
                    {"command": "document.inspect", "params": {"bodies": False, "timeline": False}},
@@ -25,17 +24,17 @@ def test_hinges_cut_cups_and_plate_holes(approval):
                    drive("Cabinet Door L hinge", 90), faces("Cabinet Door L"), faces("Cabinet Side L"),
                    plugin(approval, "cabinet", {"name": "B", "doors": 1})],
                   "--save", str(ROOT / "dist" / "hinges.sc"))
-    assert holes(results[2], 17.5) == [[-275.5, -288.5, 98], [-275.5, -288.5, 610]], holes(results[2], 17.5)
-    assert holes(results[3], 17.5) == [[275.5, -288.5, 98], [275.5, -288.5, 610]], holes(results[3], 17.5)
-    assert holes(results[4], 2.5) == [[-287, -243, z] for z in (82, 114, 594, 626)], holes(results[4], 2.5)
-    assert holes(results[5], 2.5) == [[287, -243, z] for z in (82, 114, 594, 626)], holes(results[5], 2.5)
+    assert holes(results[2], 17.5) == [[-274.3, -309.7, 79.4], [-274.3, -309.7, 796.9]], holes(results[2], 17.5)
+    assert holes(results[3], 17.5) == [[274.3, -309.7, 79.4], [274.3, -309.7, 796.9]], holes(results[3], 17.5)
+    assert holes(results[4], 2.5) == [[-285.9, -263.0, z] for z in (63.4, 95.4, 780.9, 812.9)], holes(results[4], 2.5)
+    assert holes(results[5], 2.5) == [[285.9, -263.0, 780.9], [285.9, -263.0, 812.9], [286.0, -263.0, 63.4], [286.0, -263.0, 95.4]], holes(results[5], 2.5)
     # the shared sizes are parameters, made once (the second cabinet makes none)
     params = {p["name"]: p for p in results[6]["params"]}
     assert params["HW_cup_d"]["expression"] == "35 mm" and params["HW_slide_t"]["expression"] == "12.7 mm"
     # A bigger cup in Parameters cuts every door again; a resize moves the holes with the edges.
-    assert holes(results[11], 20) == [[-375.5, -288.5, 98], [-375.5, -288.5, 802]], holes(results[11], 20)
-    assert holes(results[12], 20) == [[375.5, -288.5, 98], [375.5, -288.5, 802]], holes(results[12], 20)
-    assert holes(results[14], 2.5) == [[387, -243, z] for z in (82, 114, 786, 818)], holes(results[14], 2.5)
+    assert holes(results[11], 20) == [[-374.3, -309.7, 79.4], [-374.3, -309.7, 820.6]], holes(results[11], 20)
+    assert holes(results[12], 20) == [[374.3, -309.7, 79.4], [374.3, -309.7, 820.6]], holes(results[12], 20)
+    assert holes(results[14], 2.5) == [[385.9, -263.0, 95.4], [385.9, -263.0, 804.6], [386.0, -263.0, 63.4], [386.0, -263.0, 836.6]], holes(results[14], 2.5)
     # Open, the door takes its cups along; the side's holes stay.
     opened = holes(results[16], 20)
     assert len(opened) == 2 and opened != holes(results[11], 20), opened
@@ -52,15 +51,17 @@ def test_plate_holes_go_into_the_pin_holes_or_clear_of_them(approval):
     for drawers in ({}, {"drawers": 1, "drawers_at": "bottom", "drawer_height": 200}):
         results = cli([plugin(approval, "cabinet", cabinet | drawers), faces("Cabinet Side L")])
         round_faces = holes(results[1], 2.5)
-        pins = [h[1:] for h in round_faces if h[0] == -388]  # 12 deep from the inner face at -382
-        plates = [h[1:] for h in round_faces if h[0] == -387]  # 10 deep
+        # the shop's pins (5 x 10) on their own lines, 43 behind the front and 75 before the back;
+        # the plates' holes 37 behind the front (y = -163), as deep, so told apart by the line
+        pins = [h[1:] for h in round_faces if h[1] != -163]
+        plates = [h[1:] for h in round_faces if h[1] == -163]
         assert len(pins) >= 20 and len(pins) + len(plates) == len(round_faces), round_faces
         for y, z in plates:
             assert all(abs(y - py) >= 5 or abs(z - pz) >= 5 for py, pz in pins), (drawers, y, z)
         if not drawers:
-            assert plates == [[-163, 822]] and [-163, 182] in pins and [-163, 790] in pins, plates
+            assert len(plates) == 4, plates  # none of them a pin hole now
         else:
-            assert len(plates) < 4, plates  # over the rail too, some of them are pin holes
+            assert len(plates) >= 4, plates
 
 
 def test_three_doors_and_a_right_hung_one(approval):
@@ -85,12 +86,12 @@ def test_three_doors_and_a_right_hung_one(approval):
     assert (cylinders(measure, "I Side L"), cylinders(measure, "I Side R")) == (4, 0)
     assert cylinders(measure, "R Side L") == 0 and len(holes(results[5], 2.5)) == 4
     # 18 in wide: the right edge at 9 in less the reveal, the cup 22.5 mm in from it
-    assert [h[0] for h in holes(results[4], 17.5)] == [round(9 * 25.4 - 2 - 22.5, 1)] * 2, holes(results[4], 17.5)
+    assert [h[0] for h in holes(results[4], 17.5)] == [round(9 * 25.4 - 3.175 - 22.5, 1)] * 2, holes(results[4], 17.5)
 
 
 def test_slides_drill_the_sides_and_the_boxes(approval):
-    # Two drawers: each box 600 - 2 x 18 - 2 x 12.7 wide, its sides drilled for the slide (500 mm,
-    # the longest that fits the 532 mm box; 3 mm, 8 deep from outside, 37 and 37 + 13 x 32 = 453
+    # Two drawers: each box 600 - 2 x 19.05 - 2 x 12.7 wide, its sides drilled for the slide (550 mm,
+    # the longest that fits the box; 3 mm, 8 deep from outside, 37 and 37 + 14 x 32 = 485
     # mm behind the box's front, in the middle of the box side's
     # height), and the carcass sides beside them (5 mm, as far behind their front edge). Under
     # rails the drawers are drilled as under a top. A thinner slide in Parameters makes every box wider.
@@ -102,17 +103,17 @@ def test_slides_drill_the_sides_and_the_boxes(approval):
                    plugin(approval, "cabinet", {"name": "N", "drawers": 1, "thickness": 9}), faces("N Side L")],
                   "--save", str(ROOT / "dist" / "slides.sc"))
     box = boxes(results[1])
-    assert box["Cabinet Drawer 1 Left"][0] == -300 + 18 + 12.7 and box["Cabinet Drawer 1 Right"][3] == 300 - 18 - 12.7
+    assert box["Cabinet Drawer 1 Left"][0] == -300 + 19.05 + 12.7 and box["Cabinet Drawer 1 Right"][3] == 300 - 19.05 - 12.7
     z = round((box["Cabinet Drawer 1 Left"][2] + box["Cabinet Drawer 1 Left"][5]) / 2, 1)
     left = holes(results[2], 1.5)
-    assert left == [[round(-300 + 18 + 12.7 + 4, 1), -282 + 37 + d, z] for d in (0, 416)], (left, z)
+    assert left == [[-264.3, 181.8, z], [-264.2, -266.2, z]], (left, z)  # 448 apart
     side = holes(results[3], 2.5)
-    assert len(side) == 4 and [[-287, -243 + d, z] for d in (0, 416)] == [h for h in side if h[2] == z], side
+    assert len(side) == 4 and [[-285.9, -263.0 + d, z] for d in (0, 448)] == [h for h in side if h[2] == z], side
     assert cylinders(results[5], "S Side L") == 4 and cylinders(results[5], "S Drawer 1 Right") == 2
     # drawn out, the box takes its holes along; the carcass side's stay
-    assert [h[1] for h in holes(results[7], 1.5)] == [h[1] - 200 for h in left]
+    assert sorted(h[1] for h in holes(results[7], 1.5)) == sorted(round(h[1] - 200, 1) for h in left)
     assert holes(results[8], 2.5) == side
-    assert boxes(results[10])["Cabinet Drawer 1 Left"][0] == -300 + 18 + 10
+    assert boxes(results[10])["Cabinet Drawer 1 Left"][0] == -300 + 19.05 + 10
     # in a 9 mm side the holes stop 3 mm short of its outside: 6 deep from the inner face at -291
     assert [h[0] for h in holes(results[12], 2.5)] == [-294] * 2, holes(results[12], 2.5)
 
@@ -212,7 +213,7 @@ def test_apply_settings_moves_the_slide_and_an_edit_keeps_it(approval):
 def test_the_cut_list_counts_hinges(approval):
     results = cli([plugin(approval, "cabinet", {"doors": 2, "drawers": 1}), plugin(approval, "cutlist")])
     hardware = {h["item"]: h["qty"] for h in results[1]["result"]["hardware"]}
-    assert hardware["Hinge, cup"] == 4 and hardware["Drawer slide, full extension, 500 mm, pair"] == 1, hardware
+    assert hardware["Hinge, cup"] == 4 and hardware["Drawer slide, full extension, 550 mm, pair"] == 1, hardware
 
 
 def models(measure, model="HW "):
@@ -245,15 +246,15 @@ def test_models_show_and_move_with_the_doors_and_drawers(approval):
                   "--save", str(ROOT / "dist" / "models.sc"))
     shut, opened, wider = models(results[1]), models(results[5]), models(results[9])
     hinges = sorted(n for n in shut if n.startswith("HW hinge (Cabinet:1/Cabinet Door:1/"))
-    drawer = sorted(n for n in shut if n.startswith("HW slide drawer 500 mm (Cabinet:1/Cabinet Drawer 1:1/"))
-    carcass = sorted(n for n in shut if n.startswith("HW slide cabinet 500 mm (Cabinet:1/HW"))
+    drawer = sorted(n for n in shut if n.startswith("HW slide drawer 550 mm (Cabinet:1/Cabinet Drawer 1:1/"))
+    carcass = sorted(n for n in shut if n.startswith("HW slide cabinet 550 mm (Cabinet:1/HW"))
     plates = sorted(n for n in shut if n.startswith("HW hinge plate (Cabinet:1/HW"))
     assert (len(hinges), len(plates), len(drawer), len(carcass)) == (2, 2, 2, 2), sorted(shut)
-    # the slides as long as the 500 mm slide that fits the box; the plates on Side L's inner
-    # face (x = -282), 8.5 thick and 40 deep, centred on the plate holes 37 behind its front edge
-    assert all(abs(shut[n][4] - shut[n][1] - 500) < 0.01 for n in drawer + carcass)
-    assert all(shut[n][0] == -282 and shut[n][3] == -273.5 and shut[n][4] - shut[n][1] == 40
-               and middle(shut[n])[1] == -243 for n in plates), [shut[n] for n in plates]
+    # the slides as long as the 550 mm slide that fits the box; the plates on Side L's inner
+    # face (x = -280.95), 8.5 thick and 40 deep, centred on the plate holes 37 behind its front edge
+    assert all(abs(shut[n][4] - shut[n][1] - 550) < 0.01 for n in drawer + carcass)
+    assert all(shut[n][0] == -280.95 and shut[n][3] == -272.45 and round(shut[n][4] - shut[n][1], 3) == 40
+               and middle(shut[n])[1] == -263 for n in plates), [shut[n] for n in plates]
     # a hinge is its cup with a 40 mm rim on the door, a boss and an arm; the plate a cross (#140)
     assert all(round(shut[n][5] - shut[n][2], 2) == 40 for n in hinges), [shut[n] for n in hinges]
     assert all(round(shut[n][5] - shut[n][2], 2) == 48 for n in plates), [shut[n] for n in plates]
@@ -266,14 +267,14 @@ def test_models_show_and_move_with_the_doors_and_drawers(approval):
         assert abs(x - cup[0]) < 0.2 and abs(z - cup[2]) < 0.2, (name, shut[name], cup)
     for name in [*hinges, *plates, *carcass, *drawer]:  # the copies stand on the floor
         assert shut[name][2] > 0, (name, shut[name])
-    definitions = {"HW hinge", "HW hinge plate", "HW slide cabinet 500 mm", "HW slide middle 500 mm",
-                   "HW slide drawer 500 mm"}
+    definitions = {"HW hinge", "HW hinge plate", "HW slide cabinet 550 mm", "HW slide middle 550 mm",
+                   "HW slide drawer 550 mm"}
     assert {n for n in shut if "(" not in n} == definitions
     assert hidden(results[-1]) == definitions  # and only they are hidden
     # open: the hinges swing with the door, the drawer members slide 200 out, the cabinet members stay
     assert all(opened[n] != shut[n] for n in hinges)
     # (the middle members, on a full extension slide, are in the drawer's component too)
-    middles = sorted(n for n in shut if n.startswith("HW slide middle 500 mm (Cabinet:1/Cabinet Drawer 1:1/"))
+    middles = sorted(n for n in shut if n.startswith("HW slide middle 550 mm (Cabinet:1/Cabinet Drawer 1:1/"))
     assert len(middles) == 2
     assert all(abs(opened[n][1] - (shut[n][1] - 200)) < 0.01 for n in drawer + middles)
     assert all(opened[n] == shut[n] for n in carcass + plates)
@@ -327,20 +328,20 @@ def test_edit_makes_the_models_again_and_keeps_the_definitions(approval):
 
 
 def test_slide_type_and_hinge_angle_set_the_joints_limits(approval):
-    # A 165 degree hinge opens the door that far; a partial extension 500 mm slide pulls the
-    # drawer out 375 mm and stops there, with no middle member; the cut list names the slide.
+    # A 165 degree hinge opens the door that far; a partial extension 550 mm slide pulls the
+    # drawer out 413 mm and stops there, with no middle member; the cut list names the slide.
     results = designed(approval, {"hinge_angle": "165", "slide_type": "partial"}, [plugin(approval, "cabinet", {"doors": 1, "drawers": 1}),
                    {"command": "joint.list", "params": {}}, MEASURE,
                    drive("Cabinet Drawer 1 slide", 600), drive("Cabinet Door hinge", 200), MEASURE,
                    plugin(approval, "cutlist")])
     limits = {j["name"]: j["values"][0]["limits"] for j in results[1]["joints"]}
-    assert limits == {"Cabinet Door hinge": [0, 165], "Cabinet Drawer 1 slide": [0, 375]}, limits
-    assert results[3]["values"][0]["value"] == 375 and results[4]["values"][0]["value"] == 165
+    assert limits == {"Cabinet Door hinge": [0, 165], "Cabinet Drawer 1 slide": [0, 413]}, limits
+    assert results[3]["values"][0]["value"] == 413 and results[4]["values"][0]["value"] == 165
     shut, out = boxes(results[2]), boxes(results[5])
-    assert abs(out["Cabinet Drawer 1 Front"][1] - (shut["Cabinet Drawer 1 Front"][1] - 375)) < 0.01
+    assert abs(out["Cabinet Drawer 1 Front"][1] - (shut["Cabinet Drawer 1 Front"][1] - 413)) < 0.01
     assert not models(results[2], "HW slide middle")
     hardware = {h["item"]: h["qty"] for h in results[6]["result"]["hardware"]}
-    assert hardware["Drawer slide, partial extension, 500 mm, pair"] == 1, hardware
+    assert hardware["Drawer slide, partial extension, 550 mm, pair"] == 1, hardware
 
 
 def test_definitions_made_later_stay_hidden(approval):
@@ -349,11 +350,11 @@ def test_definitions_made_later_stay_hidden(approval):
     # their copies in their cups.
     results = cli([plugin(approval, "cabinet", {"doors": 1, "drawers": 1}),
                    plugin(approval, "cabinet", {"name": "B", "doors": 1, "fronts": "inset", "drawers": 1,
-                                                "depth": 450, "place": "origin"}),  # 400 mm slides
+                                                "depth": 450, "place": "origin"}),  # 350 mm slides
                    MEASURE, faces("B Door")], "--save", str(ROOT / "dist" / "later.sc"))
     shut = models(results[2])
     definitions = {n: b for n, b in shut.items() if "(" not in n}
-    assert {"HW hinge crank 18", "HW slide drawer 400 mm", "HW hinge"} <= set(definitions), sorted(definitions)
+    assert {"HW hinge crank 18", "HW slide drawer 350 mm", "HW hinge"} <= set(definitions), sorted(definitions)
     assert hidden(cli([INSPECT], "--in", str(ROOT / "dist" / "later.sc"))[0]) == set(definitions)
     cups = holes(results[3], 17.5)
     hinges = sorted(n for n in shut if n.startswith("HW hinge crank 18 (B:1/B Door:1/"))
@@ -405,8 +406,8 @@ def test_double_dividers(approval):
     measure = results[2]
     box = boxes(measure)
     left, right = box["W Divider 1 L"], box["W Divider 1 R"]
-    assert (round(left[3] - left[0], 3), round(right[0] - left[3], 3)) == (18, 0), (left, right)
-    assert round(left[0] - box["W Side L"][3], 3) == 264, (left, box["W Side L"])
+    assert (round(left[3] - left[0], 3), round(right[0] - left[3], 3)) == (19.05, 0), (left, right)
+    assert round(left[0] - box["W Side L"][3], 3) == 261.9, (left, box["W Side L"])
     assert [cylinders(measure, f"W {b}") for b in ("Side L", "Divider 1 L", "Divider 1 R", "Divider 2 L", "Divider 2 R", "Side R")]         == [4, 0, 4, 0, 0, 4]
     assert not models(measure, "HW hinge crank 9.5 (W:1/")
     assert "S Divider 1" in box and "S Divider 1 L" not in box
@@ -445,33 +446,33 @@ def test_every_hinge_sits_in_its_cup_and_every_plate_on_its_holes(approval):
 
 
 def test_undermount_slides(approval):
-    # Slide type Undermount full: the box 42 mm narrower inside than the opening (564 - 42),
-    # as long as the slide (500 mm in 542 inside), its bottom 13 mm up, the back notched and
+    # Slide type Undermount full: the box 42 mm narrower inside than the opening (561.9 - 42),
+    # as long as the slide (550 mm), its bottom 13 mm up, the back notched and
     # drilled for the runners' hooks, a runner model under each side; full travel; the cut list
     # names the slides.
     results = designed(approval, {"slide_type": "under_full"}, [
         plugin(approval, "cabinet", {"drawers": 2}), {"command": "joint.list", "params": {}}, MEASURE,
         drive("Cabinet Drawer 1 slide", 600), MEASURE, plugin(approval, "cutlist")])
     limits = {j["name"]: j["values"][0]["limits"] for j in results[1]["joints"]}
-    assert limits["Cabinet Drawer 1 slide"] == [0, 500], limits
+    assert limits["Cabinet Drawer 1 slide"] == [0, 550], limits
     box = boxes(results[2])
     inside = box["Cabinet Drawer 1 Box front"]
-    assert round(inside[3] - inside[0], 3) == 564 - 42, inside
+    assert round(inside[3] - inside[0], 3) == 561.9 - 42, inside
     left = box["Cabinet Drawer 1 Left"]
-    assert round(left[4] - left[1], 3) == 500, left
+    assert round(left[4] - left[1], 3) == 550, left
     assert round(box["Cabinet Drawer 1 Bottom"][2] - left[2], 3) == 13, box["Cabinet Drawer 1 Bottom"]
     back = next(b for b in results[2]["bodies"] if b["name"] == "Cabinet Drawer 1 Box back")
     assert back["face_types"]["cylinder"] == 2, back
     runners = [n for n in models(results[2], "HW slide under") if "(Cabinet:" in n]
     assert len(runners) == 4 and not models(results[2], "HW slide drawer"), runners
     out = boxes(results[4])
-    assert abs(out["Cabinet Drawer 1 Front"][1] - (box["Cabinet Drawer 1 Front"][1] - 500)) < 0.01
+    assert abs(out["Cabinet Drawer 1 Front"][1] - (box["Cabinet Drawer 1 Front"][1] - 550)) < 0.01
     hardware = {h["item"]: h["qty"] for h in results[5]["result"]["hardware"]}
-    assert hardware.get("Drawer slide, undermount full extension, 500 mm, pair") == 2, hardware
+    assert hardware.get("Drawer slide, undermount full extension, 550 mm, pair") == 2, hardware
     # each carcass side drilled for the runners' profiles: 37, 69 and 261 mm, two drawers
     # (and the bottom's and top's three dowels each)
     side = next(b for b in results[2]["bodies"] if b["name"] == "Cabinet Side L")
-    assert side["face_types"]["cylinder"] == 6 + 6, side
+    assert side["face_types"]["cylinder"] == 18, side
 
 
 def test_bought_and_box_system_drawers(approval):
@@ -486,14 +487,14 @@ def test_bought_and_box_system_drawers(approval):
     assert round(left[0] - box["Cabinet Side L"][3], 3) == 7.7, left
     assert round(left[5] - left[2], 3) in (66.5, 90.5, 128.5, 177, 241), left
     side = next(b for b in results[1]["bodies"] if b["name"] == "Cabinet Side L")
-    assert side["face_types"]["cylinder"] == 8, side
+    assert side["face_types"]["cylinder"] == 10, side
     listed = results[2]["result"]
     names = " ".join(n for part in listed["parts"] for n in part["parts"])
     assert "Drawer 1 Left" not in names and "Drawer 1 Front" in names, names
     hardware = {h["item"]: h["qty"] for h in listed["hardware"]}
     bought = [item for item in hardware if item.startswith("Drawer box, bought, metal box system, ")]
     assert bought and sum(hardware[i] for i in bought) == 2, hardware
-    assert hardware.get("Drawer slide, metal box system, 500 mm, pair") == 2, hardware
+    assert hardware.get("Drawer slide, metal box system, 550 mm, pair") == 2, hardware
 
 
 def test_rollouts_behind_a_door(approval):
@@ -519,7 +520,7 @@ def test_rollouts_behind_a_door(approval):
     names = " ".join(n for part in listed["parts"] for n in part["parts"])
     assert "Rollout 1 Left" in names and "Rollout 2 Blocking L" in names, names
     hardware = {h["item"]: h["qty"] for h in listed["hardware"]}
-    assert hardware.get("Drawer slide, undermount full extension, 500 mm, pair") == 2, hardware
+    assert hardware.get("Drawer slide, undermount full extension, 550 mm, pair") == 2, hardware
 
 
 def test_pilaster_strips_clear_the_hinge_plates(approval):
@@ -562,4 +563,4 @@ def test_side_by_side_drawers(approval):
     body = next(b for b in results[1]["bodies"] if b["name"] == "Cabinet Divider 1")
     assert body["face_types"]["cylinder"] >= 8, body
     hardware = {h["item"]: h["qty"] for h in results[2]["result"]["hardware"]}
-    assert hardware.get("Drawer slide, full extension, 500 mm, pair") == 4, hardware
+    assert hardware.get("Drawer slide, full extension, 550 mm, pair") == 4, hardware

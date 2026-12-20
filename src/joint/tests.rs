@@ -78,7 +78,7 @@ fn confirmat_is_a_clearance_hole_through_the_side_and_a_pilot_in_the_end() {
     let (commands, _) = crate::cabinet::build(&p).unwrap();
     let clear = find(&commands, "K joint Side R Bottom confirmat");
     assert_eq!(clear["targets"], json!(["K Side R"]));
-    assert_eq!(clear["diameter"], "8 mm");
+    assert_eq!(clear["diameter"], "7 mm");
     assert_eq!(clear["axis"], json!([-1, 0, 0]));
     let x = clear["base"][0].as_str().unwrap();
     assert!(
@@ -872,7 +872,7 @@ fn the_shops_confirmat_row_starts_37_from_the_front_every_96() {
     let p = json!({"name": "K", "joints": "confirmat", "back": "overlay"});
     let (commands, _) = crate::cabinet::build(&p).unwrap();
     let clear = find(&commands, "K joint Side L Bottom confirmat");
-    assert_eq!(clear["diameter"], "8 mm");
+    assert_eq!(clear["diameter"], "7 mm");
     let y = clear["base"][1].as_str().unwrap();
     assert!(y.starts_with("0 mm + (37 mm)"), "{y}");
     let row = row(&commands, "K joint Side L Bottom confirmat");

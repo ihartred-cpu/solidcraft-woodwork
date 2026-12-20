@@ -60,8 +60,9 @@ pub const COUNTS: [&str; 9] = [
 ];
 
 // A screw from the face board's outside into the other's end: clearance, pilot, length.
-// The shop drills a Confirmat's face board 8 mm through (custom branch).
-const CONFIRMAT: [f64; 3] = [8.0, 5.0, 50.0];
+// The real 7 x 50 mm screw's holes; a shop that drills 7 mm with an 8 mm bit says so in its
+// post's bore map (layflat-nest's tooling.json, `7=8`), not here.
+const CONFIRMAT: [f64; 3] = [7.0, 5.0, 50.0];
 // The shop's Confirmat row (custom branch, from its CV standard): the first screw 37 mm from the
 // joint's front end, then every 96 mm on the 32 mm grid, none closer than 32 mm to the back; a
 // joint too short for two gets one in its middle. It replaces `joint_edge` and `joint_spacing`

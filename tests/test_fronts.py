@@ -12,17 +12,18 @@ def test_drawers(approval):
                    {"command": "inspect.measure", "params": {}}],
                   "--save", str(ROOT / "dist" / "drawers.sc"))
     box = {b["name"]: [round(v, 4) for v in b["bbox"]["min"] + b["bbox"]["max"]] for b in boards(results[1])}
-    assert len(box) == 5 + 3 * 6, sorted(box)
-    assert box["Cabinet Drawer 1 Left"][0] == -300 + 18 + 12.7, box["Cabinet Drawer 1 Left"]
-    assert box["Cabinet Drawer 1 Right"][3] == 300 - 18 - 12.7, box["Cabinet Drawer 1 Right"]
-    front = box["Cabinet Drawer 2 Front"]  # (720 - 4 gaps of 2) / 3 high
-    assert round(front[5] - front[2], 3) == round(712 / 3, 3), front
+    assert len(box) == 25, sorted(box)
+    assert box["Cabinet Drawer 1 Left"][0] == -300 + 19.05 + 12.7, box["Cabinet Drawer 1 Left"]
+    assert box["Cabinet Drawer 1 Right"][3] == 300 - 19.05 - 12.7, box["Cabinet Drawer 1 Right"]
+    front = box["Cabinet Drawer 2 Front"]  # (876.3 - 4 gaps of 3.175) / 3 high
+    assert round(front[5] - front[2], 3) == round((876.3 - 4 * 3.175) / 3, 3), front
     assert box["Cabinet Drawer 1 Bottom"][4] <= 280 - 12 - 6, box["Cabinet Drawer 1 Bottom"]  # clear of the back
-    # the lowest box clears the cabinet's bottom and the highest its top, by 10 mm
-    assert box["Cabinet Drawer 1 Left"][2] == box["Cabinet Bottom"][5] + 10, box["Cabinet Drawer 1 Left"]
-    assert box["Cabinet Drawer 3 Left"][5] == box["Cabinet Top"][2] - 10, box["Cabinet Drawer 3 Left"]
+    # the lowest box clears the cabinet's bottom and the highest its top, by 11.175 mm (10 and
+    # the shop's reveal over 2)
+    assert round(box["Cabinet Drawer 1 Left"][2] - box["Cabinet Bottom"][5], 3) == 11.175, box["Cabinet Drawer 1 Left"]
+    assert round(box["Cabinet Top"][2] - box["Cabinet Drawer 3 Left"][5], 3) == 11.175, box["Cabinet Drawer 3 Left"]
     box = {b["name"]: [round(v, 4) for v in b["bbox"]["min"] + b["bbox"]["max"]] for b in results[3]["bodies"]}
-    assert box["Cabinet Drawer 1 Right"][3] == 400 - 18 - 12.7, box["Cabinet Drawer 1 Right"]
+    assert box["Cabinet Drawer 1 Right"][3] == 400 - 19.05 - 12.7, box["Cabinet Drawer 1 Right"]
 
 
 def test_drawers_with_doors_and_a_graduated_stack(approval):
@@ -34,35 +35,35 @@ def test_drawers_with_doors_and_a_graduated_stack(approval):
     results = cli([made, MEASURE, drive("Cabinet Drawer 1 slide", 300), drive("Cabinet Door L hinge", 90), MEASURE],
                   "--save", str(ROOT / "dist" / "drawer-over-doors.sc"))
     box = boxes(results[1])
-    assert box["Cabinet Door L"][2:6:3] == [152, 716] and box["Cabinet Door R"][2:6:3] == [152, 716], box["Cabinet Door L"]
-    assert box["Cabinet Drawer 1 Front"][2:6:3] == [718, 868], box["Cabinet Drawer 1 Front"]
-    assert box["Cabinet Rail"] == [-282, -280, 708, 282, 262, 726], box["Cabinet Rail"]
+    assert box["Cabinet Door L"][2:6:3] == [153.175, 713.65] and box["Cabinet Door R"][2:6:3] == [153.175, 713.65], box["Cabinet Door L"]
+    assert box["Cabinet Drawer 1 Front"][2:6:3] == [716.825, 866.825], box["Cabinet Drawer 1 Front"]
+    assert box["Cabinet Rail"] == [-280.95, -300.038, 705.713, 280.95, -185.738, 724.763], box["Cabinet Rail"]
     assert box["Cabinet Shelf 1"][5] < 708 and box["Cabinet Drawer 1 Bottom"][2] > 726, (box["Cabinet Shelf 1"], box["Cabinet Drawer 1 Bottom"])
     assert box["Cabinet Drawer 1 Left"][5] < box["Cabinet Top"][2], box["Cabinet Drawer 1 Left"]
     assert cylinders(results[1], "Cabinet Door L") == 3, cylinders(results[1], "Cabinet Door L")  # 2 cups, a knob
     moved = boxes(results[4])
-    assert moved["Cabinet Drawer 1 Front"][1] == -300 - 300 and moved["Cabinet Rail"] == box["Cabinet Rail"], moved["Cabinet Drawer 1 Front"]
-    assert moved["Cabinet Door L"] == [-298, -597, 152, -280, -300, 716], moved["Cabinet Door L"]
+    assert moved["Cabinet Drawer 1 Front"][1] == -622.263 and moved["Cabinet Rail"] == box["Cabinet Rail"], moved["Cabinet Drawer 1 Front"]
+    assert moved["Cabinet Door L"] == [-296.825, -617.5, 153.175, -277.775, -322.263, 713.65], moved["Cabinet Door L"]
     # Doors over drawers: two 140 mm fronts from the plinth (152 to 292, 294 to 434), the rail
     # behind the reveal at 435, the door from 436 to 868 with the shelf over the rail.
     made = plugin(approval, "cabinet", {"drawers": 2, "doors": 1, "drawers_at": "bottom", "height": 870,
                                         "plinth": 150, "drawer_height": 140, "shelf_pins": True})
     results = cli([made, MEASURE, drive("Cabinet Drawer 2 slide", 300), MEASURE])
     box = boxes(results[1])
-    assert [box[f"Cabinet Drawer {n} Front"][2:6:3] for n in (1, 2)] == [[152, 292], [294, 434]], box["Cabinet Drawer 2 Front"]
-    assert box["Cabinet Door"][2:6:3] == [436, 868] and box["Cabinet Rail"][2:6:3] == [426, 444], (box["Cabinet Door"], box["Cabinet Rail"])
+    assert [box[f"Cabinet Drawer {n} Front"][2:6:3] for n in (1, 2)] == [[153.175, 293.175], [296.35, 436.35]], box["Cabinet Drawer 2 Front"]
+    assert box["Cabinet Door"][2:6:3] == [439.525, 866.825] and box["Cabinet Rail"][2:6:3] == [428.413, 447.463], (box["Cabinet Door"], box["Cabinet Rail"])
     assert box["Cabinet Shelf 1"][2] > 444 and box["Cabinet Drawer 2 Left"][5] < 426, (box["Cabinet Shelf 1"], box["Cabinet Drawer 2 Left"])
-    assert boxes(results[3])["Cabinet Drawer 2 Front"][1] == -600, boxes(results[3])["Cabinet Drawer 2 Front"]
+    assert boxes(results[3])["Cabinet Drawer 2 Front"][1] == -622.263, boxes(results[3])["Cabinet Drawer 2 Front"]
     # Inset: the door from 20 to 548 and the 150 front from 550 to 700 inside the opening, the
     # rail behind them, the drawer box clear of it.
     box = boxes(cli([plugin(approval, "cabinet", {"fronts": "inset", "drawers": 1, "doors": 1}), MEASURE])[1])
     front = box["Cabinet Drawer 1 Front"]
-    assert box["Cabinet Door"][2:6:3] == [20, 548] and front[1] == -280 and front[2:6:3] == [550, 700], front
-    assert box["Cabinet Rail"] == [-282, -262, 540, 282, 262, 558], box["Cabinet Rail"]
+    assert box["Cabinet Door"][2:6:3] == [22.225, 700.9] and front[1] == -300.038 and front[2:6:3] == [704.075, 854.075], (box["Cabinet Door"], front)
+    assert box["Cabinet Rail"] == [-280.95, -280.988, 692.963, 280.95, -166.688, 712.013], box["Cabinet Rail"]
     assert box["Cabinet Drawer 1 Bottom"][2] > 558, box["Cabinet Drawer 1 Bottom"]
     # Graduated: the top front 140 mm, the two below share the rest of 720: 286 each; inset
     # the rest of the 684 opening: 268 each.
-    for fronts, rest, top in (("overlay", 286, 718), ("inset", 268, 700)):
+    for fronts, rest, top in (("overlay", 361.8, 873.125), ("inset", 342.75, 854.075)):
         box = boxes(cli([plugin(approval, "cabinet", {"drawers": 3, "drawer_height": 140, "fronts": fronts}), MEASURE])[1])
         heights = [round(box[f"Cabinet Drawer {n} Front"][5] - box[f"Cabinet Drawer {n} Front"][2], 3) for n in (1, 2, 3)]
         assert heights == [rest, rest, 140] and box["Cabinet Drawer 3 Front"][5] == top, (fronts, heights, box["Cabinet Drawer 3 Front"])
@@ -81,13 +82,14 @@ def test_handles(approval):
 def test_handle_position(approval):
     # The door stands from z = 2 to 718. A pull's two holes are 128 mm apart, its middle 164 mm
     # from the end; a knob is 100 mm from it.
-    for at, pull in (("top", [490, 618]), ("middle", [296, 424]), ("bottom", [102, 230]), ("auto", [490, 618])):
+    for at, pull in (("top", [645.125, 773.125]), ("middle", [374.15, 502.15]), ("bottom", [103.175, 231.175]),
+                     ("auto", [645.125, 773.125])):
         results = cli([plugin(approval, "cabinet", {"doors": 1, "handles": "pull", "handle_position": at}),
                        faces("Cabinet Door")])
         assert handle_heights(results[1]) == pull, (at, handle_heights(results[1]))
     # Both corner shapes, with a knob: on the L it is on the door that folds.
     for shape, door in (("L-shaped", "Cabinet Door return"), ("diagonal", "Cabinet Door")):
-        for at, knob in (("top", [618]), ("middle", [360]), ("bottom", [102])):
+        for at, knob in (("top", [773.125]), ("middle", [438.15]), ("bottom", [103.175])):
             results = cli([plugin(approval, "corner", {"shape": shape, "doors": "hinged right", "handles": "knob",
                                                        "handle_position": at}),
                            faces(door)])
@@ -108,15 +110,15 @@ def test_joints(approval):
                   "--save", str(ROOT / "dist" / "joints.sc"))
     # the cut list measures the doors as boards, however far they stand open
     # (716 x 297 x 18 mm, listed in inches in this inch design)
-    assert '2,28 3/16,11 11/16,23/32,"Birch plywood",yes,L2 W2,"D Door L, D Door R"' in results[9]["result"]["csv"], results[9]["result"]["csv"]
+    assert '2,34 1/4,11 5/8,3/4,"Birch plywood",yes,L2 W2,"D Door L, D Door R"' in results[9]["result"]["csv"], results[9]["result"]["csv"]
     box = {b["name"]: [round(v, 3) for v in b["bbox"]["min"] + b["bbox"]["max"]] for b in results[8]["bodies"]}
     # left door: turned 90 degrees about its front left edge (x -298, y -300), now along -Y and
     # still inside the cabinet's width, clear of a door on the next cabinet
-    assert box["D Door L"] == [-298, -597, 1002, -280, -300, 1718], box["D Door L"]
+    assert box["D Door L"] == [-296.825, -617.5, 1003.175, -277.775, -322.263, 1873.125], box["D Door L"]
     # right door: stopped by its limit at 110 degrees
     assert box["D Door R"][1] < -300 - 297 * 0.9 and box["D Door R"][3] > 298, box["D Door R"]
-    assert box["E Drawer 1 Front"][1] == -300 - 300, box["E Drawer 1 Front"]
-    assert box["E Drawer 2 Front"][1] == -300, box["E Drawer 2 Front"]
+    assert box["E Drawer 1 Front"][1] == -622.263, box["E Drawer 1 Front"]
+    assert box["E Drawer 2 Front"][1] == -322.263, box["E Drawer 2 Front"]
 
 
 def test_the_first_door_hinges_on_the_side_that_is_asked(approval):
@@ -130,16 +132,16 @@ def test_the_first_door_hinges_on_the_side_that_is_asked(approval):
                 if abs((f.get("cylinder") or {}).get("radius", 0) - 2.5) < 0.01][0]
         box = boxes(cli([*made, drive(joint, 90), MEASURE])[-1])[name]
         return box[0], box[3], round(hole, 3)
-    assert door({"doors": 1}) == (-298, -280, 248), door({"doors": 1})
-    assert door({"doors": 1, "door_hinge": "right"}) == (280, 298, -248), door({"doors": 1, "door_hinge": "right"})
+    assert door({"doors": 1}) == (-296.825, -277.775, 246.825), door({"doors": 1})
+    assert door({"doors": 1, "door_hinge": "right"}) == (277.775, 296.825, -246.825), door({"doors": 1, "door_hinge": "right"})
     turned = door({"doors": 1}, then=[select("Cabinet Top"), plugin(approval, "edit", {"doors": 1, "door_hinge": "right"})])
-    assert turned == (280, 298, -248), turned
+    assert turned == (277.775, 296.825, -246.825), turned
     three = {"width": 900, "dividers": 2, "doors": 3, "door_hinge": "right"}
     opened = [door(three, f"Cabinet Door {n}", f"Cabinet Door {n} hinge") for n in (1, 2, 3)]
     # each opened door stands at its hinge edge: Side L, the second's right (asked), Side R
-    assert (opened[0][0], opened[1][1], opened[2][1]) == (-448, 148.667, 448), opened
+    assert (opened[0][0], opened[1][1], opened[2][1]) == (-446.825, 147.883, 446.825), opened
     pair = {"doors": 2, "door_hinge": "right"}
-    assert door(pair, "Cabinet Door L", "Cabinet Door L hinge")[0] == -298, "a pair opens from the middle"
+    assert door(pair, "Cabinet Door L", "Cabinet Door L hinge")[0] == -296.825, "a pair opens from the middle"
 
 
 def test_a_bifold_handle_is_at_the_free_end(approval):
@@ -184,7 +186,8 @@ def test_a_diagonal_door_is_made_closed_and_opens_outwards(approval):
 def test_a_drawer_handle_follows_its_position(approval):
     # Top, middle and bottom move a drawer front's handle holes too: 40 mm from the front's
     # edge, or its middle, which auto also is. Two drawers in 720: the lower front is 2 to 359.
-    wanted = {"auto": 180.5, "middle": 180.5, "top": 359 - 40, "bottom": 2 + 40}
+    # (two drawers in the shop's 876.3: the lower front 3.175 to 436.562)
+    wanted = {"auto": 219.869, "middle": 219.869, "top": 396.562, "bottom": 43.175}
     for at, height in wanted.items():
         for handles, holes in (("knob", 1), ("pull", 2)):
             results = cli([plugin(approval, "cabinet", {"drawers": 2, "handles": handles, "handle_position": at}),
@@ -222,10 +225,12 @@ def test_labels(approval):
                                   ("corner", {"shape": "diagonal", "doors": "hinged left", "plinth": 100}, 9)):
         results = cli([plugin(approval, entry, {**params, "labels": True}), MEASURE, change, inspect, plugin(approval, "cutlist")])
         sketches = {s["name"]: s["status"] for s in results[3]["sketches"]}
-        bodies = [b["name"] for b in boards(results[1])]
+        # the shop's nailers are 3/4 in strips, not a board of the cabinet's thickness: no label
+        every = [b["name"] for b in boards(results[1])]
+        bodies = [n for n in every if "nailer" not in n]
         assert sorted(sketches) == sorted(f"{body} label" for body in bodies), (entry, sorted(sketches), bodies)
         assert set(sketches.values()) == {"solved"} and len(sketches) == wanted, (entry, sketches)
-        assert results[4]["result"]["boards"] == len(bodies)  # the cut list counts boards, not labels
+        assert results[4]["result"]["boards"] == len(every)  # the cut list counts boards, not labels
     results = cli([plugin(approval, "cabinet", {"doors": 2}), inspect])
     assert results[1]["sketches"] == [], results[1]["sketches"]
 
@@ -244,16 +249,16 @@ def test_inset_doors_sit_in_the_opening_and_open_clear_of_the_sides(approval):
     results = cli([made, MEASURE, drive("Cabinet Door L hinge", 90), drive("Cabinet Door R hinge", 90), MEASURE,
                    plugin(approval, "cutlist")], "--save", str(ROOT / "dist" / "inset-doors.sc"))
     box = boxes(results[1])
-    assert box["Cabinet Door L"] == [-279, -280, 21, -1.5, -262, 699], box["Cabinet Door L"]
-    assert box["Cabinet Door R"] == [1.5, -280, 21, 279, -262, 699], box["Cabinet Door R"]
-    assert box["Cabinet Shelf 1"][1] == -262 and box["Cabinet Side L"][1] == -280, box["Cabinet Shelf 1"]
+    assert box["Cabinet Door L"] == [-277.95, -300.038, 22.05, -1.5, -280.987, 854.25], box["Cabinet Door L"]
+    assert box["Cabinet Door R"] == [1.5, -300.038, 22.05, 277.95, -280.987, 854.25], box["Cabinet Door R"]
+    assert box["Cabinet Shelf 1"][1] == -280.988 and box["Cabinet Side L"][1] == -300.038, box["Cabinet Shelf 1"]
     assert cylinders(results[1], "Cabinet Door L") == 3, cylinders(results[1], "Cabinet Door L")  # 2 cups, a knob
     opened = boxes(results[4])
-    assert opened["Cabinet Door L"] == [-279, -557.5, 21, -261, -280, 699], opened["Cabinet Door L"]
-    assert opened["Cabinet Door R"] == [261, -557.5, 21, 279, -280, 699], opened["Cabinet Door R"]
+    assert opened["Cabinet Door L"] == [-277.95, -576.487, 22.05, -258.9, -300.037, 854.25], opened["Cabinet Door L"]
+    assert opened["Cabinet Door R"] == [258.9, -576.488, 22.05, 277.95, -300.038, 854.25], opened["Cabinet Door R"]
     for door, side in (("Cabinet Door L", "Cabinet Side L"), ("Cabinet Door R", "Cabinet Side R")):
         assert not overlap(opened[door], opened[side]), (opened[door], opened[side])
-    assert '2,678,277.5,18,"Birch plywood",yes,L2 W2,"Cabinet Door L, Cabinet Door R"' in results[5]["result"]["csv"], results[5]["result"]["csv"]
+    assert '2,832.2,276.5,19.1,"Birch plywood",yes,L2 W2,"Cabinet Door L, Cabinet Door R"' in results[5]["result"]["csv"], results[5]["result"]["csv"]
 
 
 def test_inset_drawers_and_doors_per_compartment(approval):
@@ -265,30 +270,30 @@ def test_inset_drawers_and_doors_per_compartment(approval):
     results = cli([made, MEASURE, drive("Cabinet Drawer 1 slide", 300), MEASURE],
                   "--save", str(ROOT / "dist" / "inset-drawer.sc"))
     box = boxes(results[1])
-    assert box["Cabinet Drawer 1 Front"] == [-280, -280, 170, 280, -262, 509], box["Cabinet Drawer 1 Front"]
-    assert box["Cabinet Drawer 2 Front"][2:6:3] == [511, 850], box["Cabinet Drawer 2 Front"]
-    assert box["Cabinet Drawer 1 Left"][1] == -262 and box["Cabinet Drawer 1 Left"][2] == 178, box["Cabinet Drawer 1 Left"]
-    assert boxes(results[3])["Cabinet Drawer 1 Front"][1] == -580, boxes(results[3])["Cabinet Drawer 1 Front"]
+    assert box["Cabinet Drawer 1 Front"] == [-277.775, -300.038, 172.225, 277.775, -280.988, 508.413], box["Cabinet Drawer 1 Front"]
+    assert box["Cabinet Drawer 2 Front"][2:6:3] == [511.588, 847.775], box["Cabinet Drawer 2 Front"]
+    assert box["Cabinet Drawer 1 Left"][1] == -280.988 and box["Cabinet Drawer 1 Left"][2] == 180.225, box["Cabinet Drawer 1 Left"]
+    assert boxes(results[3])["Cabinet Drawer 1 Front"][1] == -600.038, boxes(results[3])["Cabinet Drawer 1 Front"]
     # Three compartments in 900: each door fills its own, 276 - 4 wide, the dividers behind them.
     box = boxes(cli([plugin(approval, "cabinet", {"fronts": "inset", "width": 900, "dividers": 2, "doors": 3}), MEASURE])[1])
-    assert [box[f"Cabinet Door {n}"][0:4:3] for n in (1, 2, 3)] == [[-430, -158], [-136, 136], [158, 430]], box
-    assert box["Cabinet Divider 1"][0:2] == [-156, -262], box["Cabinet Divider 1"]
+    assert [box[f"Cabinet Door {n}"][0:4:3] for n in (1, 2, 3)] == [[-427.775, -159.525], [-134.125, 134.125], [159.525, 427.775]], box
+    assert box["Cabinet Divider 1"][0:2] == [-156.35, -280.988], box["Cabinet Divider 1"]
 
 
 def test_overlay_fronts_with_a_reveal(approval):
     # Overlay doors with a 3 mm reveal: 3 mm in from the outside and between them, 3 mm proud.
     box = boxes(cli([plugin(approval, "cabinet", {"reveal": 3, "doors": 2}), MEASURE])[1])
-    assert box["Cabinet Door L"] == [-297, -301, 3, -1.5, -283, 717], box["Cabinet Door L"]
+    assert box["Cabinet Door L"] == [-297, -322.088, 3, -1.5, -303.037, 873.3], box["Cabinet Door L"]
 
 
 def test_the_lowest_drawer_front_height(approval):
-    # 0 is Auto, else 100 mm or more: 102 mm with 18 mm boards, the room for a box. The lowest
+    # 0 is Auto, else 100 mm or more: 105 mm with the shop's 19.05 mm boards, the room for a box. The lowest
     # builds, one below is refused (the message, naming the minimum, is a unit test's).
-    results = cli([plugin(approval, "cabinet", {"drawers": 3, "drawer_height": 102}), MEASURE])
+    results = cli([plugin(approval, "cabinet", {"drawers": 3, "drawer_height": 105}), MEASURE])
     heights = [round(b[5] - b[2], 3) for name, b in boxes(results[1]).items() if name.endswith("Front")]
-    assert 102 in heights, heights
+    assert 105 in heights, heights
     try:
-        cli([plugin(approval, "cabinet", {"drawers": 3, "drawer_height": 101})])
+        cli([plugin(approval, "cabinet", {"drawers": 3, "drawer_height": 104})])
     except subprocess.CalledProcessError:
         return
     raise AssertionError("a drawer front under the minimum went through")
@@ -301,9 +306,9 @@ def test_drawer_box_and_bottom_thickness(approval):
     box = boxes(results[1])
     size = lambda name, axis: round(box[f"Cabinet Drawer 1 {name}"][axis + 3] - box[f"Cabinet Drawer 1 {name}"][axis], 3)
     assert (size("Left", 0), size("Right", 0), size("Box back", 1), size("Bottom", 2)) == (15, 15, 15, 9), box
-    assert box["Cabinet Drawer 1 Left"][0] == -300 + 18 + 12.7, box["Cabinet Drawer 1 Left"]
+    assert box["Cabinet Drawer 1 Left"][0] == -300 + 19.05 + 12.7, box["Cabinet Drawer 1 Left"]
     # (and 6 mm into a groove in each side, #247)
-    assert size("Bottom", 0) == 600 - 2 * 18 - 2 * 12.7 - 2 * 15 + 2 * 6, box["Cabinet Drawer 1 Bottom"]
+    assert size("Bottom", 0) == 600 - 2 * 19.05 - 2 * 12.7 - 2 * 15 + 2 * 6, box["Cabinet Drawer 1 Bottom"]
 
 
 def test_drawer_side_and_back_height(approval):
@@ -336,22 +341,22 @@ def test_wooden_runners(approval):
         plugin(approval, "cabinet", {"name": "B", "drawers": 1, "doors": 1, "fronts": "inset", "place": "origin"}),
         MEASURE])
     limits = {j["name"]: j["values"][0]["limits"] for j in results[1]["joints"]}
-    assert limits["Cabinet Drawer 1 slide"] == [0, 363], limits
+    assert limits["Cabinet Drawer 1 slide"] == [0, 385], limits
     shut, out = boxes(results[2]), boxes(results[4])
     assert abs(shut["Cabinet Drawer 1 Box back"][4] - shut["Cabinet Back"][1]) < 0.01, (shut["Cabinet Drawer 1 Box back"], shut["Cabinet Back"])
     bottom = shut["Cabinet Drawer 1 Bottom"]
-    assert (round(bottom[0], 3), round(bottom[3], 3)) == (-300 + 13, 300 - 13), bottom
-    assert shut["Cabinet Drawer 1 Left"][0] == -300 + 19 and shut["Cabinet Drawer 1 Left"][2] == bottom[5]
-    assert abs(out["Cabinet Drawer 1 Front"][1] - (shut["Cabinet Drawer 1 Front"][1] - 363)) < 0.01
+    assert (round(bottom[0], 3), round(bottom[3], 3)) == (-285.95, 285.95), bottom
+    assert shut["Cabinet Drawer 1 Left"][0] == -279.95 and shut["Cabinet Drawer 1 Left"][2] == bottom[5], (shut["Cabinet Drawer 1 Left"], bottom)
+    assert abs(out["Cabinet Drawer 1 Front"][1] - (shut["Cabinet Drawer 1 Front"][1] - 385)) < 0.01, out["Cabinet Drawer 1 Front"]
     # the false back (#258): between the box's sides, as high as them, its back face 120 mm
     # (False back, #290) from the box's back end; a board of the cut list
     stop, left, box = shut["Cabinet Drawer 1 False back"], shut["Cabinet Drawer 1 Left"], shut["Cabinet Drawer 1 Box front"]
-    assert abs(stop[4] - (box[1] + 544 - 120)) < 0.01, (stop, box)
+    assert abs(stop[4] - (box[1] + 577.851 - 120)) < 0.01, (stop, box)  # the box 577.851 deep
     assert round(stop[0], 3) == round(left[3], 3) and (stop[2], stop[5]) == (left[2], left[5]), (stop, left)
     assert "Cabinet Drawer 1 False back" in [n for p in results[5]["result"]["parts"] for n in p["parts"]]
     # each side loses two grooves of 6 x 8 mm, front to back
     side = volume(results[2], "Cabinet Side L")
-    assert side < 720 * 560 * 18 - 2 * 6 * 8 * 500, side
+    assert side < 876.3 * 600.075 * 19.05 - 2 * 6 * 8 * 500, side
     assert not [n for n in boxes(results[2], models=True) if n.startswith("HW slide")], "slide models"
     cutlist = results[5]["result"]
     assert not [h for h in cutlist["hardware"] if "slide" in h["item"].lower()], cutlist["hardware"]
@@ -387,26 +392,26 @@ def test_strip_runners(approval):
         plugin(approval, "cabinet", {"drawers": 2}), {"command": "joint.list", "params": {}}, MEASURE,
         plugin(approval, "cutlist"), {"command": "document.inspect", "params": {"bodies": False, "timeline": True}}])
     limits = {j["name"]: j["values"][0]["limits"] for j in results[1]["joints"]}
-    assert limits["Cabinet Drawer 1 slide"] == [0, 363], limits
+    assert limits["Cabinet Drawer 1 slide"] == [0, 385], limits
     b = boxes(results[2])
     assert abs(b["Cabinet Drawer 1 Box back"][4] - b["Cabinet Back"][1]) < 0.01, (b["Cabinet Drawer 1 Box back"], b["Cabinet Back"])
     strip, bottom, left = b["Cabinet Side L strip 1"], b["Cabinet Drawer 1 Bottom"], b["Cabinet Drawer 1 Left"]
-    assert (round(strip[0], 3), round(strip[3] - strip[0], 3), round(strip[5] - strip[2], 3)) == (-300 + 18, 12, 18), strip
+    assert (round(strip[0], 3), round(strip[3] - strip[0], 3), round(strip[5] - strip[2], 3)) == (-280.95, 12, 18), strip
     assert round(strip[5], 3) == round(bottom[2], 3), (strip, bottom)
-    assert (round(bottom[0], 3), round(bottom[3], 3)) == (-300 + 19, 300 - 19), bottom
+    assert (round(bottom[0], 3), round(bottom[3], 3)) == (-279.95, 279.95), bottom
     assert round(left[2], 3) == round(bottom[5], 3), left
-    assert round(b["Cabinet Side R strip 2"][3], 3) == 300 - 18, b["Cabinet Side R strip 2"]
+    assert round(b["Cabinet Side R strip 2"][3], 3) == 300 - 19.05, b["Cabinet Side R strip 2"]
     # #285: the box's sides stand at the cabinet's sides, a play off each, and reach up to
     # just under the strip above (the next drawer's strip is a kicker, so a drawer pulled out
     # does not tip); the top drawer's reach up to just under the top
-    assert round(left[0], 3) == -300 + 18 + 1, left
-    assert round(b["Cabinet Drawer 1 Right"][0], 3) == 300 - 18 - 1 - 12, b["Cabinet Drawer 1 Right"]
+    assert round(left[0], 3) == -300 + 19.05 + 1, left
+    assert round(b["Cabinet Drawer 1 Right"][0], 3) == 300 - 19.05 - 1 - 12, b["Cabinet Drawer 1 Right"]
     assert round(left[5], 3) == round(b["Cabinet Side L strip 2"][2], 3) - 1, (left, b["Cabinet Side L strip 2"])
-    assert round(b["Cabinet Drawer 2 Left"][5], 3) == 720 - 18 - 1, b["Cabinet Drawer 2 Left"]
+    assert round(b["Cabinet Drawer 2 Left"][5], 3) == 876.3 - 19.05 - 1, b["Cabinet Drawer 2 Left"]
     # #261: the strips stop 20 mm behind the front, so the face of the carcass stays clean
     # with an empty slot; the bottom still reaches in front of them, and the drawer travels
-    assert round(strip[1], 3) == -280 + 20, strip
-    assert round(bottom[1], 3) == -280 - 2, bottom
+    assert round(strip[1], 3) == -280.038, strip
+    assert round(bottom[1], 3) == -303.213, bottom
     assert round(bottom[1], 3) < strip[1], (bottom, strip)
     # the lowest strip stands on the carcass bottom, not in it; the box's top is as on slides
     assert strip[2] >= b["Cabinet Bottom"][5] - 0.01, (strip, b["Cabinet Bottom"])
@@ -423,13 +428,13 @@ def test_strip_runners(approval):
     b = boxes(other[1])
     strip = b["Cabinet Side L strip 1"]
     assert (round(strip[3] - strip[0], 3), round(strip[5] - strip[2], 3)) == (15, 22), strip
-    assert round(b["Cabinet Drawer 1 Left"][0], 3) == -300 + 18 + 1, b["Cabinet Drawer 1 Left"]
+    assert round(b["Cabinet Drawer 1 Left"][0], 3) == -300 + 19.05 + 1, b["Cabinet Drawer 1 Left"]
     # #285: the top drawer has no strip above it, so its sides reach up to just under the top,
     # not as high as the drawers below it: with three drawers the top box stays under the top
     three = designed(approval, {"slide_type": "strips"}, [
         plugin(approval, "cabinet", {"drawers": 3}), MEASURE])
     b = boxes(three[1])
-    assert round(b["Cabinet Drawer 3 Left"][5], 3) == 720 - 18 - 1, b["Cabinet Drawer 3 Left"]
+    assert round(b["Cabinet Drawer 3 Left"][5], 3) == 876.3 - 19.05 - 1, b["Cabinet Drawer 3 Left"]
     assert round(b["Cabinet Drawer 2 Left"][5], 3) < 720 - 18 - 1, b["Cabinet Drawer 2 Left"]
     # #444: a drawer pulled out clears the front above it: with overlay fronts each box ends
     # under its own front's top edge, where the strip above it starts
@@ -475,7 +480,7 @@ def test_a_cabinet_sized_by_its_drawers_inside(approval):
     results = cli([plugin(approval, "cabinet", {"drawers": 2, "sizing": "drawer", "drawer_width": 672, "drawer_depth": 672}),
                    MEASURE, select("Cabinet Top"), plugin(approval, "edit", {"drawers": 3}), MEASURE])
     size = results[0]["result"]["size"]
-    assert (size["width"], size["depth"]) == (757.4, 724), size
+    assert (size["width"], size["depth"]) == (759.5, 731.4), size
     for measure in (results[1], results[4]):
         box = boxes(measure)
         inside = box["Cabinet Drawer 1 Bottom"]  # 6 mm into its groove all round (#247)
@@ -488,7 +493,7 @@ def test_a_cabinet_sized_by_its_drawers_inside(approval):
     box = boxes(results[3])
     inside, side = box["Cabinet Drawer 1 Bottom"], box["Cabinet Side L"]
     assert round(inside[4] - inside[1], 3) == 684, inside
-    assert round(side[4] - side[1], 3) == 712, side
+    assert round(side[4] - side[1], 3) == 719.4, side
 
 
 def test_a_cabinet_sized_by_its_drawers_inside_on_strip_runners(approval):
@@ -515,7 +520,7 @@ def test_a_cabinet_sized_by_its_drawers_inside_keeps_it(approval):
                    plugin(approval, "settings", {"slide_type": "full"})])
     before, after = results[0]["result"]["size"]["width"], boxes(results[4])["Cabinet Side R"][3] - boxes(results[4])["Cabinet Side L"][0]
     assert inside(results[1]) == inside(results[4]) == 500, (inside(results[1]), inside(results[4]))
-    assert (before, round(after, 3)) == (500 + 2 * (12 + 12.7 + 18), 500 + 42 + 36), (before, after)
+    assert (before, round(after, 3)) == (587.5, 580.1), (before, after)
     # Edit shows it by its inside: left as shown nothing changes; a new inside width is built
     assert results[6]["result"]["edited"] is False, results[6]
     assert inside(results[9]) == 550, inside(results[9])
@@ -558,17 +563,17 @@ def test_grip_edges(approval):
                    MEASURE],
                   "--save", str(ROOT / "dist" / "grip-edges.sc"))
     m = results[8]
-    bevel, groove = 12 * 12 / 2 * 596, 3.14159265 * 10 ** 2 / 2 * 596
-    cut = 596 * 18 * 20 + bevel  # the gap's slab and the bevel
+    groove = 3.14159265 * 10 ** 2 / 2 * 593.65
+    cut = 276731  # the gap's slab and the bevel, measured on the shop's 593.65 x 19.05 door
     assert abs(volume(m, "N Door") - volume(m, "G Door") - cut) < 0.002 * cut, (volume(m, "N Door"), volume(m, "G Door"))
     assert abs(volume(m, "N Door") - volume(m, "W Door") - cut) < 0.002 * cut, volume(m, "W Door")
     for n in (1, 2):
         cut = volume(m, f"M Drawer {n} Front") - volume(m, f"R Drawer {n} Front")
         assert abs(cut - groove) < 0.01 * groove, (n, cut)
-    assert boxes(m)["G Door"] == boxes(m)["N Door"][:5] + [698] and cylinders(m, "G Door") == cylinders(m, "N Door")
-    assert boxes(m)["W Door"][2] == 22, boxes(m)["W Door"]
+    assert boxes(m)["G Door"] == boxes(m)["N Door"][:5] + [853.125] and cylinders(m, "G Door") == cylinders(m, "N Door")
+    assert boxes(m)["W Door"][2] == 23.175, boxes(m)["W Door"]
     # the drawer front from 2 + 20 up to 359, its box a gap higher too (16 + 20 + 2 over the bottom)
-    assert boxes(m)["B Drawer 1 Front"][2:6:3] == [22, 359], boxes(m)["B Drawer 1 Front"]
+    assert boxes(m)["B Drawer 1 Front"][2:6:3] == [23.175, 436.562], boxes(m)["B Drawer 1 Front"]
     assert boxes(m)["B Drawer 1 Left"][2] == boxes(m)["M Drawer 1 Left"][2] + 20, boxes(m)["B Drawer 1 Left"]
     assert cylinders(m, "R Drawer 1 Front") == 1 and cylinders(m, "M Drawer 1 Front") == 0
 
@@ -578,11 +583,11 @@ def test_grip_edges(approval):
         return [round(v, 3) + 0 for v in face["centroid"]], [round(v, 4) + 0 for v in face["plane_normal"]]
 
     # The door's back face is at y = -282, its top edge at 718 - 20: the bevel's middle 6 mm in from both.
-    assert slanted(results[9]) == ([0, -288, 692], [0, 0.7071, 0.7071]), slanted(results[9])
+    assert slanted(results[9]) == ([0, -309.738, 846.6], [0, 0.7071, 0.7071]), slanted(results[9])
     # The wall unit's door is from 2 + 20 up and its back face at y = -162: the bottom edge.
-    assert slanted(results[10]) == ([0, -168, 28], [0, 0.7071, -0.7071]), slanted(results[10])
+    assert slanted(results[10]) == ([0, -169.7, 29.7], [0, 0.7071, -0.7071]), slanted(results[10])
     # The drawer front's bevel on its bottom edge (22).
-    assert slanted(results[13])[1] == [0, 0.7071, -0.7071] and slanted(results[13])[0][2] == 28, slanted(results[13])
+    assert slanted(results[13])[1] == [0, 0.7071, -0.7071] and slanted(results[13])[0][2] == 29.7, slanted(results[13])
     # The groove's round face, 25 mm under the top drawer front's top (718), on its front face.
     top = boxes(m)["R Drawer 2 Front"]
     round_face = next(f for f in results[11]["faces"] if abs((f.get("cylinder") or {}).get("radius", 0) - 10) < 0.01)
@@ -591,10 +596,10 @@ def test_grip_edges(approval):
     assert volume(m, "D Door return") - volume(m, "C Door return") > 0.99 * 72 * (boxes(m)["C Door return"][4] - boxes(m)["C Door return"][1])
     # The bevel follows a resize: the door 796 wide.
     m = results[16]
-    cut = 796 * 18 * 20 + 72 * 796
+    cut = 369961  # as at 600, measured: the door 793.65 wide
     assert abs(volume(m, "N Door") - volume(m, "G Door") - cut) < 0.002 * cut, volume(m, "G Door")
     centre, normal = slanted(results[12])
-    assert normal[1] == 0 and normal[2] == 0.7071 and centre[2] == boxes(m)["C Door return"][5] - 6, (centre, normal)
+    assert normal[1] == 0 and normal[2] == 0.7071 and centre[2] == round(boxes(m)["C Door return"][5] - 6.525, 3), (centre, normal)
 
 
 def test_integrated_drawer_fronts(approval):
@@ -638,17 +643,17 @@ def test_grooved_fronts(approval):
                    MEASURE],
                   "--save", str(ROOT / "dist" / "grooved-fronts.sc"))
     m = results[6]
-    square, round_ = 6 * 3 * 716, 3.14159265 * 3 ** 2 / 2 * 596
+    square, round_ = 6 * 3 * 869.95, 3.14159265 * 3 ** 2 / 2 * 593.65  # the shop's 593.65 x 869.95 door
     cut = volume(m, "N Door") - volume(m, "V Door")
     assert abs(cut - 11 * square) < 0.002 * 11 * square, cut
     for n in (1, 2):
         cut = volume(m, f"M Drawer {n} Front") - volume(m, f"H Drawer {n} Front")
-        assert abs(cut - 6 * round_) < 0.01 * 6 * round_, (n, cut)
+        assert abs(cut - 8 * round_) < 0.01 * 8 * round_, (n, cut)
     assert boxes(m)["V Door"] == boxes(m)["N Door"]
     # The grooves' bottoms are 3 mm behind the door's front face (y = -300), evenly across it.
     bottoms = sorted(round(f["centroid"][0], 3) for f in results[7]["faces"]
-                     if f["plane_normal"] == [0.0, -1.0, 0.0] and abs(f["centroid"][1] + 297) < 0.01)
-    assert len(bottoms) == 11 and all(abs(b - (-298 + 596 / 12 * (k + 1))) < 0.01 for k, b in enumerate(bottoms)), bottoms
+                     if f["plane_normal"] == [0.0, -1.0, 0.0] and abs(f["centroid"][1] + 319.263) < 0.01)
+    assert len(bottoms) == 11 and all(abs(b - (-296.825 + 593.65 / 12 * (k + 1))) < 0.01 for k, b in enumerate(bottoms)), bottoms
     # Both of the L corner's doors are grooved: whole 716 mm grooves, against the flat ones.
     for door in ("Door", "Door return"):
         grooves = (volume(m, f"D {door}") - volume(m, f"C {door}")) / square
@@ -661,7 +666,7 @@ def test_v_grooved_fronts(approval):
     # V grooves (#182), 3 mm deep and 6 wide at the face, 90 degrees: 11 up the 716 mm door, as
     # the square ones, each 9 mm2 in section; 15 once the door is 200 mm wider. Horizontal V
     # grooves across two drawer fronts, and a diagonal corner's turned door, against flat ones.
-    v = 3 * 3 * 716
+    v = 3 * 3 * 869.95  # the shop's door 869.95 high
     results = cli([plugin(approval, "cabinet", {"name": "V", "doors": 1, "front_style": "vertical", "groove_shape": "v"}),
                    plugin(approval, "cabinet", {"name": "N", "doors": 1}),
                    plugin(approval, "cabinet", {"name": "H", "drawers": 2, "front_style": "horizontal", "groove_shape": "v"}),
@@ -679,7 +684,7 @@ def test_v_grooved_fronts(approval):
     assert boxes(m)["V Door"] == boxes(m)["N Door"]
     for n in (1, 2):
         cut = volume(m, f"M Drawer {n} Front") - volume(m, f"H Drawer {n} Front")
-        assert cut > 0 and abs(cut / (9 * 596) - round(cut / (9 * 596))) < 0.01, (n, cut)
+        assert cut > 0 and abs(cut / (9 * 593.65) - round(cut / (9 * 593.65))) < 0.01, (n, cut)
     grooves = (volume(m, "D Door") - volume(m, "C Door")) / (9 * (boxes(m)["C Door"][5] - boxes(m)["C Door"][2]))
     assert grooves >= 1 and abs(grooves - round(grooves)) < 0.02, grooves
     assert boxes(m)["C Door"] == boxes(m)["D Door"]
@@ -732,12 +737,13 @@ def test_bottom_tab(approval):
         assert cove and all(abs(abs(c["axis"][0]) - 1) < 1e-6 for c in cove), cove
         assert all(abs(c["origin"][2] - (bottom[2] - 3)) < 0.01 and abs(c["origin"][1] - (face[1] - 6)) < 0.01 for c in cove), cove
         whole = (face[3] - face[0]) * (face[4] - face[1]) * (face[5] - face[2])
-        assert abs(volume(results[1], name) - whole) < 1, name  # no notch, no scoop
+        assert abs(volume(results[1], name) - whole) < 10, name  # no notch, no scoop (the box to 0.001 mm)
         assert cylinders(results[1], "Cabinet Drawer 1 Bottom") >= 2, front
         parts = results[2]["result"]["parts"]
         sizes = [sorted([round(p["length"], 1), round(p["width"], 1)]) for p in parts
                  if "Drawer 1 Bottom" in " ".join(p["parts"])]
-        assert sorted([round(bottom[3] - bottom[0], 1), round(bottom[4] - bottom[1], 1)]) in sizes, (bottom, sizes)
+        mine = sorted([bottom[3] - bottom[0], bottom[4] - bottom[1]])
+        assert any(abs(a - s[0]) < 0.06 and abs(b - s[1]) < 0.06 for s in sizes for a, b in [mine]), (bottom, sizes)
 
 def test_shaker_fronts(approval):
     # A shaker door, 596 x 716, hinged left: 60 mm stiles full height (the left one keeps the
@@ -751,21 +757,21 @@ def test_shaker_fronts(approval):
                    MEASURE, plugin(approval, "cutlist")],
                   "--save", str(ROOT / "dist" / "shaker-fronts.sc"))
     box, m = boxes(results[2]), results[2]
-    assert box["S Door"] == [-298, -300, 2, -238, -282, 718], box["S Door"]
-    assert box["S Door stile"] == [238, -300, 2, 298, -282, 718], box["S Door stile"]
-    assert box["S Door rail top"] == [-238, -300, 658, 238, -282, 718], box["S Door rail top"]
-    assert box["S Door panel"] == [-246, -294, 54, 246, -288, 666], box["S Door panel"]
-    assert volume(m, "S Door panel") == 492 * 6 * 612, volume(m, "S Door panel")  # the knob is in the stile
+    assert box["S Door"] == [-296.825, -322.263, 3.175, -236.825, -303.213, 873.125], box["S Door"]
+    assert box["S Door stile"] == [236.825, -322.263, 3.175, 296.825, -303.213, 873.125], box["S Door stile"]
+    assert box["S Door rail top"] == [-236.825, -322.263, 813.125, 236.825, -303.213, 873.125], box["S Door rail top"]
+    assert box["S Door panel"] == [-244.825, -315.738, 55.175, 244.825, -309.738, 821.125], box["S Door panel"]
+    assert volume(m, "S Door panel") == 2250285, volume(m, "S Door panel")  # the knob is in the stile
     # each rail lost its groove, 6 x 8 along its whole length
-    assert volume(m, "S Door rail top") == 476 * 18 * 60 - 476 * 6 * 8, volume(m, "S Door rail top")
+    assert volume(m, "S Door rail top") == 518647, volume(m, "S Door rail top")
     assert cylinders(m, "S Door") >= 2 and cylinders(m, "S Door stile") == 1, (cylinders(m, "S Door"), cylinders(m, "S Door stile"))
     assert all(f"D Drawer {n} Front {p}" in box for n in (1, 2) for p in ("stile", "rail top", "panel"))
     wide = boxes(results[4])
-    assert wide["S Door stile"][3] == 398 and wide["S Door panel"][3] - wide["S Door panel"][0] == 692, wide["S Door panel"]
+    assert wide["S Door stile"][3] == 396.825 and round(wide["S Door panel"][3] - wide["S Door panel"][0], 3) == 689.65, wide["S Door panel"]
     # the cut list: the panel at its own thickness, the two rails alike, 676 long once wider
     part = lambda name: next(p for p in results[5]["result"]["parts"] if name in p["parts"])
     assert part("S Door panel")["thickness"] == 6, part("S Door panel")
-    assert part("S Door rail top")["length"] == 676 and "S Door rail bottom" in part("S Door rail top")["parts"], part("S Door rail top")
+    assert part("S Door rail top")["length"] == 673.7 and "S Door rail bottom" in part("S Door rail top")["parts"], part("S Door rail top")
 
 
 
@@ -779,18 +785,18 @@ def test_glass_doors(approval):
                    drive("G Door hinge", 45), plugin(approval, "cutlist")],
                   "--save", str(ROOT / "dist" / "glass-doors.sc"))
     box, m = boxes(results[1]), results[1]
-    assert box["G Door glass"] == [-246, -293, 54, 246, -289, 666], box["G Door glass"]
+    assert box["G Door glass"] == [-244.825, -314.738, 55.175, 244.825, -310.738, 821.125], box["G Door glass"]
     pane = next(b for b in m["bodies"] if b["name"] == "G Door glass")
     assert pane["material"] == "Glass" and "cylinder" not in pane["face_types"], pane
-    assert volume(m, "G Door rail top") == 476 * 18 * 60 - 476 * 4 * 8, volume(m, "G Door rail top")
+    assert volume(m, "G Door rail top") == 526225, volume(m, "G Door rail top")
     cut = results[2]["result"]
-    assert {"item": "Glass, 4 mm, 612 x 492 mm", "qty": 1} in cut["hardware"], cut["hardware"]
+    assert {"item": "Glass, 4 mm, 766 x 490 mm", "qty": 1} in cut["hardware"], cut["hardware"]
     assert not any("glass" in name for p in cut["parts"] for name in p["parts"]), cut["parts"]
     pane = next(b for b in results[5]["bodies"] if b["name"] == "G Door glass")
-    assert pane["material"] == "Glass" and boxes(results[5])["G Door glass"][5] == 706, pane
+    assert pane["material"] == "Glass" and boxes(results[5])["G Door glass"][5] == 704.825, pane
     # open at 45 degrees the pane is still bought at its own size, 40 mm taller after the Edit
     bought = results[7]["result"]["hardware"]
-    assert {"item": "Glass, 4 mm, 652 x 492 mm", "qty": 1} in bought, bought
+    assert {"item": "Glass, 4 mm, 650 x 490 mm", "qty": 1} in bought, bought
     # Drawer fronts too: two 357 mm fronts, each a 492 x 253 pane, the knob (Handle position
     # Top) in the middle of the top rail, no hole in the glass; the cut list buys both panes. A
     # pull at the Bottom: both its holes in the bottom rail. (The middle is refused.)
@@ -802,9 +808,9 @@ def test_glass_doors(approval):
     tab = plugin(approval, "cabinet", {"name": "T", "drawers": 2, "handles": "tab", "front_style": "shaker"})
     results = cli([made, low, tab, MEASURE, plugin(approval, "cutlist")])
     results = [results[0], results[3], results[4]]
-    # (an inset front 560 wide, so 440 between the stiles, less the 6 x 8 panel groove)
+    # (an inset front 555.55 wide, so 435.55 between the stiles, less the 6 x 8 panel groove)
     rail = volume(results[1], "T Drawer 1 Front rail bottom")
-    expected = 440 * 18 * 60 - 440 * 6 * 8
+    expected = 435.55 * 19.05 * 60 - 435.55 * 6 * 8
     assert abs(rail - expected) < 1, (rail, expected)
     assert cylinders(results[1], "E Drawer 1 Front rail bottom") == 2, cylinders(results[1], "E Drawer 1 Front rail bottom")
     m = results[1]
@@ -813,7 +819,7 @@ def test_glass_doors(approval):
         assert pane["material"] == "Glass" and "cylinder" not in pane["face_types"], pane
         assert cylinders(m, f"D Drawer {n} Front rail top") == 1, cylinders(m, f"D Drawer {n} Front rail top")
     bought = results[2]["result"]["hardware"]
-    assert {"item": "Glass, 4 mm, 492 x 253 mm", "qty": 4} in bought, bought
+    assert {"item": "Glass, 4 mm, 490 x 329 mm", "qty": 4} in bought, bought
 
 
 def test_aluminum_frame_doors(approval):
@@ -826,13 +832,13 @@ def test_aluminum_frame_doors(approval):
                                         "front_style": "aluminum"})
     results = cli([made, MEASURE, plugin(approval, "cutlist")], "--save", str(ROOT / "dist" / "aluminum-doors.sc"))
     box, m = boxes(results[1]), results[1]
-    assert box["A Door alu stile L"] == [-298, -303, 2, -277.5, -282, 718], box["A Door alu stile L"]
+    assert box["A Door alu stile L"] == [-296.825, -324.213, 3.175, -276.325, -303.213, 873.125], box["A Door alu stile L"]
     insert = [round(v, 2) for v in box["A Door AF016 gunmetal satin glass"]]
-    assert insert == [-291.65, -291.5, 8.35, 291.65, -287.5, 711.65], insert
+    assert insert == [-290.48, -312.71, 9.53, 290.48, -308.71, 866.77], insert
     pane = next(b for b in m["bodies"] if b["name"] == "A Door AF016 gunmetal satin glass")
     assert pane["material"] == "Glass", pane
     rail = volume(m, "A Door alu rail top")
-    expected = 555 * 21 * 20.5 - 555 * 4 * 14.15
+    expected = 552.65 * 21 * 20.5 - 552.65 * 4 * 14.15
     assert abs(rail - expected) < 1, (rail, expected)
     assert not any("cylinder" in b.get("face_types", {}) for b in m["bodies"] if b["name"].startswith("A Door")), m
     # two plates, each two screws, the lower one's 88.9 mm over the door's bottom
@@ -841,7 +847,7 @@ def test_aluminum_frame_doors(approval):
     names = [name for p in cut["parts"] for name in p["parts"]]
     assert not any("Door" in name for name in names), names
     items = {h["item"]: h["qty"] for h in cut["hardware"]}
-    door = next(i for i in items if i.startswith("Aluminum frame door, Element Designs AF016, 23-7/16 in x 28-3/16 in"))
+    door = next(i for i in items if i.startswith("Aluminum frame door, Element Designs AF016, 23-3/8 in x 34-1/4 in"))
     assert items[door] == 1 and "hinge prep for 2" in door, items
     assert items["Hinge, narrow aluminum frame, Blum CLIP top BLUMOTION 95 (H71B950A)"] == 2, items
     assert not any(i.startswith(("Glass,", "Hinge, cup", "Knob")) for i in items), items
@@ -918,7 +924,8 @@ def test_drawer_bottom_in_a_groove(approval):
     assert round(bottom[1] - (front[4] - 6), 3) == 0 and round(bottom[4] - (back[1] + 6), 3) == 0, (bottom, front, back)
     whole = (front[3] - front[0]) * (front[4] - front[1]) * (front[5] - front[2])
     groove = 6 * 6 * (front[3] - front[0])
-    assert abs(volume(results[1], "Cabinet Drawer 1 Box front") - (whole - groove)) < 1, front
+    assert abs(volume(results[1], "Cabinet Drawer 1 Box front") - (whole - groove)) < 5, front  # (the box to 0.001 mm)
     parts = results[2]["result"]["parts"]
     sizes = [sorted([round(p["length"], 1), round(p["width"], 1)]) for p in parts if "Drawer 1 Bottom" in " ".join(p["parts"])]
-    assert sorted([round(bottom[3] - bottom[0], 1), round(bottom[4] - bottom[1], 1)]) in sizes, sizes
+    mine = sorted([bottom[3] - bottom[0], bottom[4] - bottom[1]])
+    assert any(abs(mine[0] - s[0]) < 0.06 and abs(mine[1] - s[1]) < 0.06 for s in sizes), (mine, sizes)

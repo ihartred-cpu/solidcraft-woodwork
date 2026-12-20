@@ -33,22 +33,22 @@ def test_panels_follow_the_cabinet_and_survive_edit(approval):
                    delete, select("A Top"), plugin(approval, "edit", {"shelves": 2}), MEASURE])
     assert results[2]["result"]["side"] == "right", results[2]
     box = boxes(results[5])
-    assert box["A End panel R"] == [300, -300, 0, 318, 280, 720], box["A End panel R"]
+    assert box["A End panel R"] == [300, -322.263, 0, 319.05, 300.038, 876.3], box["A End panel R"]
     # the filler in the plane of the door faces, as high as the doors; its return to the back
-    assert box["A Filler L"] == [-350, -300, 102, -300, -282, 718], box["A Filler L"]
-    assert box["A Filler L return"] == [-350, -282, 102, -332, 280, 718], box["A Filler L return"]
+    assert box["A Filler L"] == [-350, -322.263, 103.175, -300, -303.213, 873.125], box["A Filler L"]
+    assert box["A Filler L return"] == [-350, -303.213, 103.175, -330.95, 300.038, 873.125], box["A Filler L return"]
     material = {b["name"]: b["material"] for b in results[5]["bodies"]}
     assert material["A End panel R"] == "Birch plywood", material
     # wider and higher: each stays at its side
     box = boxes(results[8])
-    assert box["A End panel R"] == [400, -300, 0, 418, 280, 900], box["A End panel R"]
-    assert box["A Filler L"] == [-450, -300, 102, -400, -282, 898], box["A Filler L"]
-    assert box["A Filler L return"] == [-450, -282, 102, -432, 280, 898], box["A Filler L return"]
+    assert box["A End panel R"] == [400, -322.263, 0, 419.05, 300.038, 900], box["A End panel R"]
+    assert box["A Filler L"] == [-450, -322.263, 103.175, -400, -303.213, 896.825], box["A Filler L"]
+    assert box["A Filler L return"] == [-450, -303.213, 103.175, -430.95, 300.038, 896.825], box["A Filler L return"]
     # Edit cabinet made them again, with their material; without the plinth the filler reaches down
     box = boxes(results[11])
     assert "A Shelf 3" in box, sorted(box)
-    assert box["A End panel R"] == [400, -300, 0, 418, 280, 900], box["A End panel R"]
-    assert box["A Filler L"] == [-450, -300, 2, -400, -282, 898], box["A Filler L"]
+    assert box["A End panel R"] == [400, -322.263, 0, 419.05, 300.038, 900], box["A End panel R"]
+    assert box["A Filler L"] == [-450, -322.263, 3.175, -400, -303.213, 896.825], box["A Filler L"]
     material = {b["name"]: b["material"] for b in results[11]["bodies"]}
     assert material["A End panel R"] == "Birch plywood", material
     # its folder's features deleted, the filler stays gone through the next Edit
@@ -66,8 +66,8 @@ def test_not_beside_a_cabinet_and_on_a_moved_one(approval):
                    select("C Side R"), plugin(approval, "panel", {"kind": "filler", "width": 50}),
                    select("C Filler R"), plugin(approval, "cabinet", {"name": "D", "place": "auto"}), MEASURE])
     box = boxes(results[-1])
-    assert box["C Side L"][0] == 318 and box["C Side R"][3] == 918, (box["C Side L"], box["C Side R"])
-    assert box["D Side L"][0] == 968 and box["D Side L"][1] == -280, box["D Side L"]
+    assert box["C Side L"][0] == 319.05 and box["C Side R"][3] == 919.05, (box["C Side L"], box["C Side R"])
+    assert box["D Side L"][0] == 969.05 and abs(box["D Side L"][1] + 300.0375) < 0.002, box["D Side L"]
     # one panel a side, of any kind
     reason = refused([*start, select("B Side R"), plugin(approval, "panel", {"kind": "filler"})])
     assert reason and "already has an end panel on its right" in reason, reason
@@ -82,16 +82,16 @@ def test_not_beside_a_cabinet_and_on_a_moved_one(approval):
     # B deleted: C's link went with it, its note stays, and its right end is free
     gone = cli([*beside, {"command": "component.delete", "params": {"component": "B"}},
                 select("C Side R"), plugin(approval, "panel", {}), MEASURE])
-    assert boxes(gone[-1])["C End panel R"][3] == -282, boxes(gone[-1])["C End panel R"]
+    assert boxes(gone[-1])["C End panel R"][3] == -280.95, boxes(gone[-1])["C End panel R"]
     # C left of B (x -900 to -300), moved and held: an end panel on its left, then joinery,
     # which takes C to the origin and back
     results = cli([*beside, select("C Side L"), plugin(approval, "panel", {"thickness": 25}), MEASURE,
                    select("C Top"), plugin(approval, "edit", {"joints": "confirmat"}), MEASURE])
     box = boxes(results[8])
-    assert box["B End panel R"] == [300, -280, 0, 318, 280, 720], box["B End panel R"]
-    assert box["C End panel L"] == [-925, -280, 0, -900, 280, 720], box["C End panel L"]
+    assert box["B End panel R"] == [300, -300.038, 0, 319.05, 300.038, 876.3], box["B End panel R"]
+    assert box["C End panel L"] == [-925, -300.038, 0, -900, 300.038, 876.3], box["C End panel L"]
     box = boxes(results[11])
-    assert box["C End panel L"] == [-925, -280, 0, -900, 280, 720], box["C End panel L"]
+    assert box["C End panel L"] == [-925, -300.038, 0, -900, 300.038, 876.3], box["C End panel L"]
     # T turned a quarter (as Place turns a cabinet past a corner's return) and moved: its end
     # panel still stands at its own Side R, which faces -Y now (x 300 to 318 turned to y -318
     # to -300, y -280 to 280 to x 720 to 1280).
@@ -102,7 +102,7 @@ def test_not_beside_a_cabinet_and_on_a_moved_one(approval):
                    {"command": "occurrence.ground", "params": {"occurrence": "T:1", "grounded": True}},
                    select("T Side R"), plugin(approval, "panel", {}), MEASURE])
     box = boxes(results[-1])
-    assert box["T End panel R"] == [720, -318, 0, 1280, -300, 720], box["T End panel R"]
+    assert box["T End panel R"] == [699.962, -319.05, 0, 1300.037, -300, 876.3], box["T End panel R"]
 
 
 def test_a_filler_in_inches_beside_rails(approval):
@@ -114,8 +114,8 @@ def test_a_filler_in_inches_beside_rails(approval):
                    plugin(approval, "panel", {"kind": "filler", "units": "in", "width": 2, "thickness": 0.75}),
                    MEASURE, plugin(approval, "cutlist")])
     box = boxes(results[4])
-    assert box["S Filler R"] == [300, -300, 2, 350.8, -280.95, 718], box["S Filler R"]
-    assert box["S Filler R return"] == [331.75, -280.95, 2, 350.8, 280, 718], box["S Filler R return"]
+    assert box["S Filler R"] == [300, -322.263, 3.175, 350.8, -303.213, 873.125], box["S Filler R"]
+    assert box["S Filler R return"] == [331.75, -303.213, 3.175, 350.8, 300.038, 873.125], box["S Filler R return"]
     # in the cut list with its grain up and its front edge banded; the return not
     csv = results[5]["result"]["csv"]
     filler = next(line for line in csv.splitlines() if line.endswith('"S Filler R"'))

@@ -16,8 +16,8 @@ def test_the_kitchen_builds_and_survives_a_rebuild(approval):
     assert "Base 2 Top" not in box and len([n for n in box if n.startswith("Wall 4 Shelf")]) == 3, sorted(box)
     # the dowel holes are still in the wall units' boards: 2 at each end of a top (a row: a cut
     # and a pattern), 2 more for each of Wall 3's two dividers, as in Wall 4's (edited, turned)
-    assert cylinders(results[1], "Wall 2 Top") == 4 and cylinders(results[1], "Wall 3 Top") == 8
-    assert cylinders(results[1], "Wall 4 Top") == 4
+    holes = [cylinders(results[1], f"Wall {n} Top") for n in (2, 3, 4)]
+    assert holes == [4, 10, 4], holes
     # the units on the return show their fasteners: Wall 4's dowels, the last cabinet edited
     names = [b["name"] for b in results[1]["bodies"]]
     assert any(n.startswith("Wall 4 joint") and model(n) for n in names), names

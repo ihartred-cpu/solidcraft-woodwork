@@ -1061,7 +1061,9 @@ pub fn cutlist(
     let mut corners: BTreeMap<String, [f64; 2]> = BTreeMap::new(); // L boards' open corners
     for &body in &bodies {
         let name = body["name"].as_str().unwrap_or("?").to_string();
-        let tenths = size(body)?.map(|mm| (mm * 10.0).round() as i64);
+        // to the micrometre first: a 19.05 mm board measured 19.049999 or 19.050001 is one
+        // thickness (19.1), not 19 for some parts and 19.1 for others (the shop's inch boards)
+        let tenths = size(body)?.map(|mm| ((mm * 1000.0).round() / 100.0).round() as i64);
         let material = body["material"].as_str().unwrap_or("").to_string();
         // A drawer box's front with no `Drawer <n> Front` is the front (integrated, #163).
         let front = format!("{} Front", name.strip_suffix(" Box front").unwrap_or(&name));

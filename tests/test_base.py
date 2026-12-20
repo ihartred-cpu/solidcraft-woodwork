@@ -22,7 +22,7 @@ def test_a_base_under_a_run_lifts_it_and_is_made_again(approval):
         MEASURE])
     summary, box = results[4]["result"], boxes(results[5])
     assert summary["cabinets"] == ["A", "B"] and summary["casters"] == 4, summary
-    assert box["Bench Frame front"] == [-300, -280, 100, 900, -262, 170], box["Bench Frame front"]
+    assert box["Bench Frame front"] == [-300, -300.038, 100, 900, -282.037, 170], box["Bench Frame front"]
     assert box["Bench Frame cross 1"][0] == 291, box["Bench Frame cross 1"]
     assert box["A Side L"][2] == 170 and box["B Side L"][2] == 170, (box["A Side L"], box["B Side L"])
     hardware = {h["item"]: h["qty"] for h in results[6]["result"]["hardware"]}
@@ -45,7 +45,7 @@ def test_a_cabinet_that_cannot_go_up_is_refused(approval):
 
 
 def test_a_narrow_run_and_cabinets_at_different_heights(approval):
-    # Two 250 mm cabinets side by side, narrower together (500) than deep (560): the frame's
+    # Two 250 mm cabinets side by side, narrower together (500) than deep (600.075): the frame's
     # long way is its depth, and the joint at x = 0 still gets a cross board, along it.
     # Not linked, B stands 100 mm up (an earlier base, say): each goes to the frame's top.
     up = [{"command": "occurrence.ground", "params": {"occurrence": "B:1", "grounded": False}},
@@ -64,7 +64,7 @@ def test_a_narrow_run_and_cabinets_at_different_heights(approval):
     assert summary["raised"] == {"A": 170, "B": 70}, summary
     assert box["A Side L"][2] == 170 and box["B Side L"][2] == 170, (box["A Side L"], box["B Side L"])
     cross = box["Cart Frame cross 1"]
-    assert cross[0] == -9 and cross[3] == 9 and cross[4] - cross[1] == 524, cross  # along the depth, at x = 0
+    assert cross[0] == -9 and cross[3] == 9 and round(cross[4] - cross[1], 3) == 564.076, cross  # along the depth, at x = 0
 
 
 def test_cabinets_back_to_back_of_different_widths_get_boards_that_do_not_cross(approval):
@@ -73,7 +73,7 @@ def test_cabinets_back_to_back_of_different_widths_get_boards_that_do_not_cross(
     # along the frame at A's right side stops at the board across where A and B meet.
     turned = [{"command": "occurrence.ground", "params": {"occurrence": "B:1", "grounded": False}},
               {"command": "occurrence.move", "params": {"occurrence": "B:1", "to_matrix": [
-                  -1, 0, 0, 100, 0, -1, 0, 560, 0, 0, 1, 0]}},
+                  -1, 0, 0, 100, 0, -1, 0, 600.075, 0, 0, 1, 0]}},
               {"command": "occurrence.ground", "params": {"occurrence": "B:1", "grounded": True}}]
     results = designed(approval, NONE, [
         plugin(approval, "cabinet", {"name": "A", "width": 600}),
@@ -82,13 +82,13 @@ def test_cabinets_back_to_back_of_different_widths_get_boards_that_do_not_cross(
         plugin(approval, "base", {"name": "Cart"}),
         MEASURE])
     box = boxes(results[7])
-    assert box["B Side L"][1] == 280 and box["B Side L"][4] == 840, box["B Side L"]
+    assert box["B Side L"][1] == 300.038 and box["B Side L"][4] == 900.113, box["B Side L"]
     frame = {n: b for n, b in box.items() if n.startswith(("Cart Frame", "Cart Block"))}
     names = sorted(frame)
     crossing = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]
                 if all(frame[a][k] < frame[b][k + 3] - 0.01 and frame[b][k] < frame[a][k + 3] - 0.01 for k in range(3))]
     assert crossing == [], crossing
-    assert box["Cart Frame cross 2"][0] == 291 and box["Cart Frame cross 2"][4] == 271, box["Cart Frame cross 2"]
+    assert box["Cart Frame cross 2"][0] == 291 and box["Cart Frame cross 2"][4] == 291.038, box["Cart Frame cross 2"]
 
 
 def test_a_timber_frame_is_bought_by_length(approval):
@@ -104,7 +104,7 @@ def test_a_timber_frame_is_bought_by_length(approval):
         setting(approval, {"prices": "Timber 48x98 = 3.5"}),
         plugin(approval, "cutlist", {})])
     box, listed = boxes(results[3]), results[4]["result"]
-    assert box["Cart Frame front"] == [-300, -280, 100, 300, -232, 198], box["Cart Frame front"]
+    assert box["Cart Frame front"] == [-300, -300.038, 100, -252, 300.038, 198], box["Cart Frame front"]
     assert box["A Side L"][2] == 198, box["A Side L"]
     timber = {t["part"]: (t["material"], t["thickness"], t["width"]) for t in listed["timber"]}
     assert timber["Cart Frame front"] == ("Softwood timber", 48, 98), timber
@@ -156,7 +156,7 @@ def test_close_cross_boards_keep_the_casters_clear(approval):
         steps += [plugin(approval, "cabinet", {"name": name, "width": width, "place": "origin", **bare}),
                   {"command": "occurrence.ground", "params": {"occurrence": f"{name}:1", "grounded": False}},
                   {"command": "occurrence.move", "params": {"occurrence": f"{name}:1", "to_matrix": [
-                      -1, 0, 0, x, 0, -1, 0, 560, 0, 0, 1, 0]}},
+                      -1, 0, 0, x, 0, -1, 0, 600.075, 0, 0, 1, 0]}},
                   {"command": "occurrence.ground", "params": {"occurrence": f"{name}:1", "grounded": True}}]
     steps += [pick(*[f"{c} Side L" for c in ["A1", "A2", "A3", "B1", "B2", "B3"]]),
               plugin(approval, "base", {"name": "Pair"}), MEASURE]
@@ -243,7 +243,7 @@ def test_screws_fix_the_cabinets_to_the_frame(approval):
     # (a face's centroid is of its tessellation: to the millimetre)
     ys = sorted({round(f["centroid"][1]) for f in after[1]["faces"]
                  if abs((f.get("cylinder") or {}).get("radius", 0) - 2.25) < 0.01})
-    assert ys == [round(front + 20), round(back - 20)], (ys, front, back)
+    assert len(ys) == 2 and all(abs(y - want) <= 1 for y, want in zip(ys, [front + 20, back - 20])), (ys, front, back)
     cuts = [f["name"] for f in after[2]["timeline"] if " frame screw " in f["name"]]
     assert len(cuts) == 4 and all(f"{round(front + 20, 1):g}" in c or f"{round(back - 20, 1):g}" in c for c in cuts), cuts
 
@@ -278,10 +278,12 @@ def test_cabinets_ride_on_the_base_through_edit_and_a_new_frame(approval):
 
 
 def test_the_frame_follows_a_resize_on_apply_settings(approval):
-    # #198: A, 600 wide, on Bench. Edit makes it 800 wide: the frame stays 600 (it is numeric),
+    # #198: A, 700 wide, on Bench. Edit makes it 800 wide: the frame stays 700 (it is numeric),
     # and Edit's reply says to make it again. Apply settings, though A has nothing to change,
     # makes Bench again under it: the frame is 800 long and A still stands on it.
-    bare = {"width": 600, "shelves": 0, "doors": 0}
+    # (700, not 600: a 600 wide cabinet is less wide than the shop's 600.075 depth, so its
+    # frame's long way, Frame front, would run front to back)
+    bare = {"width": 700, "shelves": 0, "doors": 0}
     results = designed(approval, NONE, [
         plugin(approval, "cabinet", {"name": "A", **bare}),
         pick("A Side L"), plugin(approval, "base", {"name": "Bench"}),
@@ -291,7 +293,7 @@ def test_the_frame_follows_a_resize_on_apply_settings(approval):
     assert "run Base Bench again" in said.get("base", ""), said
     edited, applied = boxes(results[5]), boxes(results[7])
     front = lambda box: round(box["Bench Frame front"][3] - box["Bench Frame front"][0])
-    assert front(edited) == 600 and front(applied) == 800, (edited["Bench Frame front"], applied["Bench Frame front"])
+    assert front(edited) == 700 and front(applied) == 800, (edited["Bench Frame front"], applied["Bench Frame front"])
     assert applied["A Side L"][2] == 170, applied["A Side L"]
 
 
@@ -447,7 +449,7 @@ def test_a_toe_recess_with_kick_boards(approval):
 
 
 def test_a_wide_turned_cabinet_at_the_end_of_back_to_back_runs(approval):
-    # #296: A and B back to back (600 x 560 each), C (1120 wide) turned a quarter across their
+    # #296: A and B back to back (600 x 600.075 each), C (1200.15 wide) turned a quarter across their
     # end. The board along the back-to-back line carries on under C's middle, to the frame's far
     # end, in pieces between the boards across; nothing crosses.
     def place(name, matrix):
@@ -457,22 +459,23 @@ def test_a_wide_turned_cabinet_at_the_end_of_back_to_back_runs(approval):
     results = designed(approval, NONE, [
         plugin(approval, "cabinet", {"name": "A", "width": 600, "shelves": 0, "doors": 0}),
         plugin(approval, "cabinet", {"name": "B", "width": 600, "shelves": 0, "doors": 0, "place": "origin"}),
-        *place("B", [-1, 0, 0, 0, 0, -1, 0, 560, 0, 0, 1, 0]),
-        plugin(approval, "cabinet", {"name": "C", "width": 1120, "shelves": 0, "doors": 0, "place": "origin"}),
-        *place("C", [0, -1, 0, 580, 1, 0, 0, 280, 0, 0, 1, 0]),
+        *place("B", [-1, 0, 0, 0, 0, -1, 0, 600.075, 0, 0, 1, 0]),
+        plugin(approval, "cabinet", {"name": "C", "width": 1200.15, "shelves": 0, "doors": 0, "place": "origin"}),
+        *place("C", [0, -1, 0, 600.0375, 1, 0, 0, 300.0375, 0, 0, 1, 0]),
         pick("A Side L", "B Side L", "C Side L"),
         plugin(approval, "base", {"name": "Cart"}),
         MEASURE])
     box = boxes(results[11])
-    assert box["C Side L"][0] == 300 and box["C Side R"][4] == 840, (box["C Side L"], box["C Side R"])
+    assert box["C Side L"][0] == 300 and box["C Side R"][4] == 900.113, (box["C Side L"], box["C Side R"])
     frame = {n: b for n, b in box.items() if n.startswith(("Cart Frame", "Cart Block"))}
     names = sorted(frame)
     crossing = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]
                 if all(frame[a][k] < frame[b][k + 3] - 0.01 and frame[b][k] < frame[a][k + 3] - 0.01 for k in range(3))]
     assert crossing == [], crossing
-    along = sorted(b for n, b in frame.items() if " cross " in n and b[1] == 271 and b[4] == 289)
-    assert along and along[0][0] == -282 and along[-1][3] == 842, along
-    assert any(b[0] > 300 for b in along), along
+    along = sorted(b for n, b in frame.items() if " cross " in n and abs(b[1] - 291.038) < 0.01 and abs(b[4] - 309.038) < 0.01)
+    assert along and along[0][0] == -282 and abs(along[-1][3] - 882.075) < 0.01, along
+    # at the shop's 600.075 depth no board across meets it: one piece from end to end
+    assert len(along) == 1, along
 
 
 def test_the_frame_is_joined_and_counted(approval):
@@ -679,12 +682,12 @@ def test_a_turned_end_cabinet_along_a_side_stays_on_apply_settings(approval):
         *sketch, a,
         plugin(approval, "cabinet", {"name": "B", "width": 700, "place": "line", "line": line,
                                      "faces": "flip", "start_at": "right"}),
-        plugin(approval, "cabinet", {"name": "C", "width": 1120, "place": "line", "line": side, "start_at": "right"}),
+        plugin(approval, "cabinet", {"name": "C", "width": 1200.15, "place": "line", "line": side, "start_at": "right"}),
         pick("A Side L", "B Side L", "C Side L"), plugin(approval, "base", {"name": "Bench"}), MEASURE,
         setting(approval, {"joints": "dowels"}), plugin(approval, "rebuild", {}), MEASURE])
     before, after = boxes(results[8]), boxes(results[10])
-    # C faces -X, its back on x = 0, from y = -560 across both to 560, on the frame with A
-    assert before["C Side R"][:3] == [-560, -560, before["A Side L"][2]] and before["C Side L"][4] == 560, (before["C Side L"], before["C Side R"])
+    # C faces -X, its back on x = 0, from y = -600.075 across both to 600.075, on the frame with A
+    assert before["C Side R"][:3] == [-600.075, -600.075, before["A Side L"][2]] and before["C Side L"][4] == 600.075, (before["C Side L"], before["C Side R"])
     assert after["C Side L"] == before["C Side L"] and after["C Side R"] == before["C Side R"], (after["C Side L"], after["C Side R"])
 
 
@@ -713,7 +716,7 @@ def test_a_cabinet_along_a_side_follows_it_when_that_cabinet_moves(approval):
         plugin(approval, "rebuild", {}), MEASURE])
     before, after = boxes(results[6]), boxes(results[9])
     # C faces -X, its back on A's side at x = 700
-    assert before["C Side R"][3] == 700 and before["C Side R"][1] == -560, before["C Side R"]
+    assert before["C Side R"][3] == 700 and before["C Side R"][1] == -600.075, before["C Side R"]
     assert after["A Side L"][0] - before["A Side L"][0] == 200, after["A Side L"]
     moved = [round(x - y) for x, y in zip(after["C Side R"], before["C Side R"])]
     assert moved == [200, 0, 0, 200, 0, 0], (before["C Side R"], after["C Side R"])

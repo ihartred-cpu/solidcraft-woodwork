@@ -751,7 +751,8 @@ values, no new fields:
   a grooved back: a base under the top, a cabinet without a plinth top and bottom, one on a
   plinth `TALL_H` or taller a third midway. Not with a cleat or hanging rail, or under skins;
   not drilled.
-- Confirmat (`joint::CF_*`): 8 mm through the face board, the first 37 mm from the joint's
+- Confirmat (`joint::CF_*`): 7 mm through the face board (the real screw's; the shop's 8 mm bit
+  is the post's bore map, `7=8`), the first 37 mm from the joint's
   front end, every 96 mm (64 or 32 on a shorter joint), none closer than 32 mm to the back;
   `joint_edge` and `joint_spacing` do not apply to it.
 - The rail under drawers over doors is a 4-1/2 in stretcher (`STRETCHER_D`); under doors over

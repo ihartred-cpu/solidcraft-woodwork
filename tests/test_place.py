@@ -14,8 +14,8 @@ def test_beside_and_above(approval):
                    {"command": "inspect.measure", "params": {}}])
     box = {b["name"]: [round(v, 6) for v in b["bbox"]["min"] + b["bbox"]["max"]] for b in results[6]["bodies"]}
     assert box["A Side R"][3] == 300 and box["B Side L"][0] == 300, (box["A Side R"], box["B Side L"])
-    assert box["B Side L"][4] == 280, box["B Side L"]  # backs flush at y = 280
-    assert box["C Side L"][:3] == [300, -20, 720] and box["C Side L"][4] == 280, box["C Side L"]
+    assert box["B Side L"][4] == 300.0375, box["B Side L"]  # backs flush at y = 280
+    assert box["C Side L"][:3] == [300, 0.0375, 876.3] and box["C Side L"][4] == 300.0375, box["C Side L"]
 
 
 def test_along_a_return_and_a_turned_run(approval):
@@ -30,12 +30,12 @@ def test_along_a_return_and_a_turned_run(approval):
                    {"command": "inspect.measure", "params": {}}])
     box = boxes(results[9])
     # a corner cabinet carries on too: its Side L wall to wall with S's Side R
-    assert box["U Side L"] == [-110, -1268, 0, 450, -1250, 720], box["U Side L"]
+    assert box["U Side L"] == [-150.075, -1269.05, 0, 450, -1250, 876.3], box["U Side L"]
     assert [box["K Side R"][i] for i in (3, 1)] == [450, -450]  # the right wall, the return's end
-    assert box["R Side L"] == [-110, -468, 0, 450, -450, 720], box["R Side L"]  # back on the wall
-    assert box["S Side R"] == [-110, -1250, 0, 450, -1232, 720], box["S Side R"]  # and on along it
-    assert box["T Side L"] == [150, -868, 720, 450, -850, 1440], box["T Side L"]  # above S, left sides flush
-    assert box["R Door"] == [-130, -848, 2, -112, -452, 718], box["R Door"]  # facing into the room
+    assert box["R Side L"] == [-150.075, -469.05, 0, 450, -450, 876.3], box["R Side L"]  # back on the wall
+    assert box["S Side R"] == [-150.075, -1250, 0, 450, -1230.95, 876.3], box["S Side R"]  # and on along it
+    assert box["T Side L"] == [150, -869.05, 876.3, 450, -850, 1752.6], box["T Side L"]  # above S, left sides flush
+    assert box["R Door"] == [-172.3, -846.825, 3.175, -153.25, -453.175, 873.125], box["R Door"]  # facing into the room
 
 
 def test_auto_goes_by_the_selected_board(approval):
@@ -61,7 +61,7 @@ def test_auto_goes_by_the_selected_board(approval):
                    MEASURE])
     box = boxes(results[11])
     assert box["L Side R"][3] == -300 and box["R Side L"][0] == 300, (box["L Side R"], box["R Side L"])
-    assert box["T Side L"][0] == -300 and box["T Side L"][2] == 720, box["T Side L"]  # above, left sides flush
+    assert box["T Side L"][0] == -300 and box["T Side L"][2] == 876.3, box["T Side L"]  # above, left sides flush
     assert box["O Side L"][0] == -200, box["O Side L"]  # nothing selected: at the origin
     assert cylinders(results[11], "L Side L") > 0 and cylinders(results[11], "R Side L") == 0
     material = {b["name"]: b["material"] for b in results[11]["bodies"]}

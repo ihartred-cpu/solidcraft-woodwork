@@ -32,7 +32,7 @@ def test_a_run_follows_a_change_of_width(approval):
     assert left(results[10]) == [-400, 400, 1300], left(results[10])
     # the third cabinet is held, not grounded, and its door still opens against it
     door = boxes(results[10])["C Door"]
-    assert door[1] < -800 and door[3] - door[0] == 18, door
+    assert door[1] < -800 and round(door[3] - door[0], 3) == 19.05, door
 
 
 def test_left_and_above_follow_too(approval):
@@ -44,7 +44,7 @@ def test_left_and_above_follow_too(approval):
                    MEASURE, change(A_width=800, A_height=900), MEASURE])
     before, after = boxes(results[5]), boxes(results[7])
     assert before["B Side R"][3] == -300 and after["B Side R"][3] == -400, (before["B Side R"], after["B Side R"])
-    assert before["D Side L"][2] == 720 and after["D Side L"][2] == 900, (before["D Side L"], after["D Side L"])
+    assert before["D Side L"][2] == 876.3 and after["D Side L"][2] == 900, (before["D Side L"], after["D Side L"])
 
 
 def test_a_cabinet_on_a_return_follows_the_corner_cabinet(approval):
@@ -59,7 +59,7 @@ def test_a_cabinet_on_a_return_follows_the_corner_cabinet(approval):
     at = lambda measure: boxes(measure)["U Top"][:2]
     start, longer, wider = at(results[5]), at(results[7]), at(results[9])
     assert [longer[0] - start[0], longer[1] - start[1]] == [0, -100], (start, longer)
-    assert boxes(results[7])["K Back"][4] == boxes(results[5])["K Back"][4] == 280, boxes(results[7])["K Back"]
+    assert boxes(results[7])["K Back"][4] == boxes(results[5])["K Back"][4] == 300.038, boxes(results[7])["K Back"]
     assert [wider[0] - longer[0], wider[1] - longer[1]] == [100, 0], (longer, wider)
     # and U still stands against the end of the return, which is the corner cabinet's right side
     box = boxes(results[9])
@@ -76,7 +76,7 @@ def test_backs_and_walls_stay_flush(approval):
                    change(U_depth=450), MEASURE])
     start, deeper, wider, last = (boxes(results[i]) for i in (7, 9, 11, 13))
     back = lambda box, name: box[f"{name} Side L"][4]  # the far end of a side: the back wall
-    assert [back(start, name) for name in "AB"] == [280, 280]
+    assert [back(start, name) for name in "AB"] == [300.038, 300.038]
     # A stands on its own middle and is the first of the run: its back moves, and the run with it
     assert [back(deeper, name) for name in "AB"] == [350, 350], [back(deeper, name) for name in "AB"]
     assert deeper["K Back"][4] == 350 and deeper["B Side L"][1] == -50, (deeper["K Back"], deeper["B Side L"])

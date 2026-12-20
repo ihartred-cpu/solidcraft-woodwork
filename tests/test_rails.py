@@ -14,16 +14,16 @@ def test_rails_instead_of_a_top(approval):
                   "--save", str(ROOT / "dist" / "rails.sc"))
     box = boxes(results[1])
     assert "S Top" not in box, sorted(box)
-    assert box["S Rail front"] == [-282, -280, 702, 282, -180, 720], box["S Rail front"]
-    assert box["S Rail back"] == [-282, 162, 702, 282, 262, 720], box["S Rail back"]
-    assert box["S Door L"][5] == 718, box["S Door L"]
+    assert box["S Rail front"] == [-280.95, -300.038, 857.25, 280.95, -147.638, 876.3], box["S Rail front"]
+    assert box["S Rail back"] == [-280.95, 122.238, 857.25, 280.95, 274.638, 876.3], box["S Rail back"]
+    assert box["S Door L"][5] == 873.125, box["S Door L"]
     assert boxes(results[5])["S Door L"][1] < -500  # turned out on its hinge
     # 3 screws a joint at the bottom, one in each rail
     assert cylinders(results[5], "S Rail front") == 2 and cylinders(results[5], "S Rail back") == 2
-    assert cylinders(results[5], "S Bottom") == 6
+    assert cylinders(results[5], "S Bottom") == 12
     # the cut list counts the rails' screws too: 2 x 3 into the bottom, 2 x 2 into the rails
     hardware = {h["item"]: h["qty"] for h in results[6]["result"]["hardware"]}
-    assert hardware["Confirmat screw, 7 x 50 mm"] == 6 + 4, hardware
+    assert hardware["Confirmat screw, 7 x 50 mm"] == 16, hardware
     # Edit keeps the rails, drills them again, and the shelf comes as on any cabinet
     box = boxes(results[9])
     assert "S Top" not in box and "S Door" in box and "S Shelf 1" in box, sorted(box)
@@ -61,17 +61,17 @@ def test_back_rails_instead_of_a_back_panel(approval):
                                          MEASURE, plugin(approval, "cutlist", {})])
     box = boxes(results[1])
     assert "S Back" not in box and "S Back groove" not in box, sorted(box)
-    assert box["S Rail back top"] == [-282, 262, 602, 282, 280, 702], box["S Rail back top"]
-    assert box["S Rail back bottom"] == [-282, 262, 18, 282, 280, 118], box["S Rail back bottom"]
-    # the shelves stop in front of the rails: 560 - 18 = 542
-    assert box["S Shelf 1"][1] == -280 and box["S Shelf 1"][4] == 262, box["S Shelf 1"]
+    assert box["S Rail back top"] == [-280.95, 280.988, 757.25, 280.95, 300.038, 857.25], box["S Rail back top"]
+    assert box["S Rail back bottom"] == [-280.95, 280.988, 19.05, 280.95, 300.038, 119.05], box["S Rail back bottom"]
+    # the shelves stop in front of the rails (19.05 deep, at the back of the 600.075 sides)
+    assert box["S Shelf 1"][1] == -300.038 and box["S Shelf 1"][4] == 280.988, box["S Shelf 1"]
     # with top rails the upright rail is the top back rail: no flat one, and its top face at
     # the cabinet's height
     box = boxes(results[3])
     assert "T Rail back" not in box, sorted(box)
-    assert box["T Rail back top"] == [-282, 262, 620, 282, 280, 720], box["T Rail back top"]
-    assert box["T Rail back bottom"] == [-282, 262, 18, 282, 280, 118], box["T Rail back bottom"]
-    assert box["T Rail front"] == [-282, -280, 702, 282, -180, 720], box["T Rail front"]
+    assert box["T Rail back top"] == [-280.95, 280.988, 776.3, 280.95, 300.038, 876.3], box["T Rail back top"]
+    assert box["T Rail back bottom"] == [-280.95, 280.988, 19.05, 280.95, 300.038, 119.05], box["T Rail back bottom"]
+    assert box["T Rail front"] == [-280.95, -300.038, 857.25, 280.95, -147.638, 876.3], box["T Rail front"]
     # a cabinet right of it: the seats are the sides' back corners, and they still link the two
     assert results[5]["result"]["linked"] is True, results[5]["result"]
     assert boxes(results[6])["N Side L"][0] == 300, boxes(results[6])["N Side L"]
@@ -79,26 +79,26 @@ def test_back_rails_instead_of_a_back_panel(approval):
     parts = {name: p for p in results[7]["result"]["parts"] for name in p["parts"]}
     assert "S Back" not in parts, sorted(parts)
     for name in ("S Rail back top", "S Rail back bottom"):
-        assert (parts[name]["length"], parts[name]["width"], parts[name]["thickness"]) == (564.0, 100.0, 18.0), parts[name]
+        assert (parts[name]["length"], parts[name]["width"], parts[name]["thickness"]) == (561.9, 100, 19.1), parts[name]
 
 
 def test_the_back_rails_in_a_dado_and_with_finger_joints(approval):
     # #306: in a dado the back rail reaches into the sides by the dado depth (6 mm), as the top
-    # rails do: 564 + 2 x 6 = 576 wide, centred, its ends in the sides' grooves. With finger
+    # rails do: 561.9 + 2 x 6 = 573.9 wide, centred, its ends in the sides' grooves. With finger
     # joints it is butted (a finger joint in the middle of a side would be a closed mortise):
-    # 564 wide, flush with the sides' inner faces and inside the cabinet. The joinery is a
+    # 561.9 wide, flush with the sides' inner faces and inside the cabinet. The joinery is a
     # Woodwork setting, so the second cabinet is made after it is changed.
     results = designed(approval, {"joints": "dado", "joints_inner": "none"}, [
         plugin(approval, "cabinet", {"name": "D", "back": "rails"}), MEASURE,
         setting(approval, {"joints": "finger"}),
         plugin(approval, "cabinet", {"name": "F", "back": "rails", "place": "origin"}), MEASURE])
     box = boxes(results[1])
-    assert box["D Rail back top"] == [-288, 262, 602, 288, 280, 702], box["D Rail back top"]
+    assert box["D Rail back top"] == [-286.95, 280.988, 757.25, 286.95, 300.038, 857.25], box["D Rail back top"]
     # the rail's ends are 6 mm inside the sides' inner faces, in their grooves
-    assert box["D Side L"][3] == -282 and box["D Side R"][0] == 282, (box["D Side L"], box["D Side R"])
+    assert box["D Side L"][3] == -280.95 and box["D Side R"][0] == 280.95, (box["D Side L"], box["D Side R"])
     box = boxes(results[3])
-    assert box["F Rail back top"] == [-282, 262, 602, 282, 280, 702], box["F Rail back top"]
-    assert box["F Side L"][3] == -282 and box["F Side R"][0] == 282, (box["F Side L"], box["F Side R"])
+    assert box["F Rail back top"] == [-280.95, 280.988, 757.25, 280.95, 300.038, 857.25], box["F Rail back top"]
+    assert box["F Side L"][3] == -280.95 and box["F Side R"][0] == 280.95, (box["F Side L"], box["F Side R"])
 
 
 def test_a_thick_frame_screws_the_back_rail_too(approval):
@@ -111,9 +111,9 @@ def test_a_thick_frame_screws_the_back_rail_too(approval):
                                          pick("D Side L"),
                                          plugin(approval, "base", {"name": "Bench", "frame_material": "timber"}),
                                          MEASURE])
-    assert results[2]["result"]["screws"] == 4, results[2]["result"]
-    assert cylinders(results[3], "D Rail bottom front") == 2, results[3]
-    assert cylinders(results[3], "D Rail bottom back") == 2, results[3]
+    assert results[2]["result"]["screws"] == 10, results[2]["result"]
+    assert cylinders(results[3], "D Rail bottom front") == 6, results[3]
+    assert cylinders(results[3], "D Rail bottom back") == 4, results[3]
 
 
 def test_bottom_rails_instead_of_a_bottom_board(approval):
@@ -125,9 +125,9 @@ def test_bottom_rails_instead_of_a_bottom_board(approval):
                                          plugin(approval, "cutlist", {})])
     box = boxes(results[1])
     assert "D Bottom" not in box, sorted(box)
-    assert box["D Rail bottom front"] == [-282, -280, 0, 282, -180, 18], box["D Rail bottom front"]
+    assert box["D Rail bottom front"] == [-280.95, -300.038, 0, 280.95, -147.638, 19.05], box["D Rail bottom front"]
     # the back one ends where the shelves' depth ends: 542 - 100 = 442
-    assert box["D Rail bottom back"] == [-282, 162, 0, 282, 262, 18], box["D Rail bottom back"]
+    assert box["D Rail bottom back"] == [-280.95, 122.238, 0, 280.95, 274.638, 19.05], box["D Rail bottom back"]
     # the drawers are as they are with a full bottom
     full = boxes(results[3])
     for part in ("Drawer 1 Left", "Drawer 3 Front", "Drawer 1 Box back"):
@@ -136,7 +136,7 @@ def test_bottom_rails_instead_of_a_bottom_board(approval):
     parts = {name: p for p in results[4]["result"]["parts"] for name in p["parts"]}
     assert "D Bottom" not in parts, sorted(parts)
     for name in ("D Rail bottom front", "D Rail bottom back"):
-        assert (parts[name]["length"], parts[name]["width"], parts[name]["thickness"]) == (564.0, 100.0, 18.0), parts[name]
+        assert (parts[name]["length"], parts[name]["width"], parts[name]["thickness"]) == (561.9, 152.4, 19.1), parts[name]
 
 
 def test_edit_switches_the_rails(approval):
@@ -173,9 +173,11 @@ def test_only_the_front_bottom_rail_is_screwed_to_the_base(approval):
     assert cylinders(results[3], "D Rail bottom back") == 0, results[3]
     hardware = {h["item"]: h["qty"] for h in results[4]["result"]["hardware"]}
     assert hardware.get("Frame screw, 4 x 50 mm") == 2, hardware
-    # the holes are where the frame's front board is under the rail
+    # the holes are where the frame's front board is under the rail. A 600 wide, 600.075 deep
+    # cabinet makes Y the frame's long way, so "Frame front" now runs front to back under the
+    # left side (upstream's naming by the longer side)
     front = boxes(results[3])["Bench Frame front"]
-    assert front[1] == -280 and front[4] == -262, front
+    assert front == [-300, -300.038, 100, -282, 300.038, 170], front
 
 
 def test_a_base_made_again_moves_the_screws_in_the_bottom_rails(approval):
@@ -193,11 +195,11 @@ def test_a_base_made_again_moves_the_screws_in_the_bottom_rails(approval):
     assert cylinders(results[3], "D Rail bottom front") == 2, results[3]
     # the 48 mm timber frame moves that board's middle line back, and reaches the back rail:
     # four screws, at new places, and no old hole left on the front rail
-    assert results[4]["result"]["screws"] == 4, results[4]["result"]
-    assert cylinders(results[5], "D Rail bottom front") == 2, results[5]
-    assert cylinders(results[5], "D Rail bottom back") == 2, results[5]
+    assert results[4]["result"]["screws"] == 10, results[4]["result"]
+    assert cylinders(results[5], "D Rail bottom front") == 6, results[5]
+    assert cylinders(results[5], "D Rail bottom back") == 4, results[5]
     hardware = {h["item"]: h["qty"] for h in results[6]["result"]["hardware"]}
-    assert hardware.get("Frame screw, 4 x 50 mm") == 4, hardware
+    assert hardware.get("Frame screw, 4 x 50 mm") == 10, hardware
 
 
 def test_a_quarter_turned_cabinet_with_back_rails_keeps_the_bases_front(approval):
@@ -220,9 +222,9 @@ def test_a_quarter_turned_cabinet_with_back_rails_keeps_the_bases_front(approval
         return boxes(results[6])
 
     control, rails = made("groove"), made("rails")
-    # the cabinet spans x -280 .. 280 after the turn (its depth); front +X
-    assert rails["A Side L"][0] == -280 and rails["A Side R"][3] == 280, (rails["A Side L"], rails["A Side R"])
+    # the cabinet spans x -300.038 .. 300.038 after the turn (its depth); front +X
+    assert rails["A Side L"][0] == -300.038 and rails["A Side R"][3] == 300.038, (rails["A Side L"], rails["A Side R"])
     assert rails["Bench Kick front"] == control["Bench Kick front"], (rails["Bench Kick front"], control["Bench Kick front"])
-    assert (rails["Bench Kick front"][0], rails["Bench Kick front"][3]) == (199, 205), rails["Bench Kick front"]
+    assert (rails["Bench Kick front"][0], rails["Bench Kick front"][3]) == (219.038, 225.038), rails["Bench Kick front"]
     frame = lambda box: sorted(tuple(b) for n, b in box.items() if n.startswith("Bench Frame"))
     assert frame(rails) == frame(control), frame(rails)

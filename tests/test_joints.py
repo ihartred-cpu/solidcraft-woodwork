@@ -13,10 +13,12 @@ def hardware(result):
 
 
 def test_dowels_and_confirmat_follow_a_resize_and_edit(approval):
-    # D: 600 x 720 x 560 with dowels (the default): 460 mm between the first and last, at most
-    # 250 apart: 3 a joint, 230 apart. C beside it with confirmat screws.
-    results = designed(approval, {}, [plugin(approval, "cabinet", {"name": "D", "shelves": 0, "place": "origin"}),
-                   select("D Side R"), setting(approval, {"joints": "confirmat"}),
+    # D: the shop's 600 x 876.3 x 600.075 with dowels (set: the shop's default is confirmat): 500.075 mm between the first
+    # and last, at most 250 apart: 4 a joint, 166.69 apart. C beside it with confirmat screws,
+    # the shop's row: 37 from the front, every 96, 6 a joint. (Settings before D Side R is
+    # picked, so they do not rebuild D.)
+    results = designed(approval, {"joints": "dowels"}, [plugin(approval, "cabinet", {"name": "D", "shelves": 0, "place": "origin"}),
+                   setting(approval, {"joints": "confirmat"}), select("D Side R"),
                    plugin(approval, "cabinet", {"name": "C", "shelves": 0, "place": "right"}),
                    MEASURE, faces("D Bottom"), faces("C Side R"), plugin(approval, "cutlist"),
                    {"command": "parameters.change", "params": {"name": "D_depth", "expression": "900 mm"}},
@@ -29,25 +31,27 @@ def test_dowels_and_confirmat_follow_a_resize_and_edit(approval):
                   "--save", str(ROOT / "dist" / "joints.sc"))
     measure = results[3]
     for part in ("Side L", "Side R", "Bottom", "Top"):
-        assert cylinders(measure, f"D {part}") == 6, (part, cylinders(measure, f"D {part}"))
-        assert cylinders(measure, f"C {part}") == 6, (part, cylinders(measure, f"C {part}"))
+        assert cylinders(measure, f"D {part}") == 8, (part, cylinders(measure, f"D {part}"))
+        assert cylinders(measure, f"C {part}") == 12, (part, cylinders(measure, f"C {part}"))
     # the dowels in the bottom's ends: 8 mm, half way through its thickness, 24 mm deep
     dowels = holes(results[4], 4)
-    assert len(dowels) == 6, dowels
+    assert len(dowels) == 8, dowels
     ys = sorted({d[1] for d in dowels})
-    assert ys == [-230, 0, 230], ys  # 50 mm in from each edge
-    assert {d[2] for d in dowels} == {9}, dowels
-    assert sorted({d[0] for d in dowels}) == [-270, 270], dowels  # 12 mm in from x = -282
-    # confirmat: 7 mm through C's right side, at the bottom's and top's middles
+    near = lambda got, want: len(got) == len(want) and all(abs(a - b) < 0.15 for a, b in zip(got, want))
+    assert near(ys, [-250.04, -83.35, 83.35, 250.04]), ys  # 50 mm in from each edge
+    assert {d[2] for d in dowels} == {9.5}, dowels
+    assert near(sorted({d[0] for d in dowels}), [-269.5, 269.5]), dowels  # in from x = -280.95
+    # confirmat: 7 mm through C's right side (the shop's 8 mm bit is layflat's bore map), at
+    # the bottom's and top's middles
     clear = holes(results[5], 3.5)
-    assert len(clear) == 6 and {c[2] for c in clear} == {9, 711}, clear
-    assert hardware(results[6]) == {"Dowel, 8 x 35 mm": 12, "Confirmat screw, 7 x 50 mm": 12}, hardware(results[6])
+    assert len(clear) == 12 and {c[2] for c in clear} == {9.5, 866.8}, clear
+    assert hardware(results[6]) == {"Dowel, 8 x 35 mm": 16, "Confirmat screw, 7 x 50 mm": 24}, hardware(results[6])
     # 900 deep: 5 a joint
     assert cylinders(results[8], "D Side L") == 10 and cylinders(results[8], "D Top") == 10
     assert hardware(results[9])["Dowel, 8 x 35 mm"] == 20, hardware(results[9])
     # Edit to none: no holes, no dowels to buy; C keeps its screws
-    assert cylinders(results[12], "D Side L") == 0 and cylinders(results[12], "C Side L") == 6
-    assert hardware(results[13]) == {"Confirmat screw, 7 x 50 mm": 12}, hardware(results[13])
+    assert cylinders(results[12], "D Side L") == 0 and cylinders(results[12], "C Side L") == 12
+    assert hardware(results[13]) == {"Confirmat screw, 7 x 50 mm": 24}, hardware(results[13])
     assert not [f["name"] for f in results[14]["timeline"] if f["warning"] or f["error"]]
 
 
@@ -60,9 +64,9 @@ def test_rails_and_joinery_by_edit(approval):
                    select("O Top"), plugin(approval, "edit", {"shelves": 1}), MEASURE, plugin(approval, "cutlist")])
     measure = results[6]
     assert cylinders(measure, "S Rail front") == 2 and cylinders(measure, "S Rail back") == 2
-    assert cylinders(measure, "S Bottom") == 6
-    assert cylinders(measure, "O Bottom") == 6 and cylinders(measure, "O Side L") == 6
-    assert hardware(results[7]) == {"Hinge, cup": 4, "Dowel, 8 x 35 mm": 6 + 4 + 12}, hardware(results[7])
+    assert cylinders(measure, "S Bottom") == 8
+    assert cylinders(measure, "O Bottom") == 8 and cylinders(measure, "O Side L") == 8
+    assert hardware(results[7]) == {"Hinge, cup": 4, "Dowel, 8 x 35 mm": 8 + 4 + 16}, hardware(results[7])
 
 
 def test_dividers_and_the_rail(approval):
@@ -74,19 +78,20 @@ def test_dividers_and_the_rail(approval):
                         plugin(approval, "cabinet", {"name": "M", "doors": 1, "drawers": 1, "shelves": 0, "place": "origin"}),
                    MEASURE, faces("W Divider 1"), plugin(approval, "cutlist")])
     measure = results[2]
-    # shelves 542 deep (back groove): 442 between the first and last, 3 a joint; 2 ends a divider
+    # dividers 574.675 deep (back groove): 474.675 between the first and last dowels, 3 a joint;
+    # 2 ends a divider. The sides' confirmat follow the shop's row: 6 a joint
     assert cylinders(measure, "W Divider 1") == 6, cylinders(measure, "W Divider 1")
-    assert cylinders(measure, "W Bottom") == 6 + 6 and cylinders(measure, "W Top") == 6 + 6
+    assert (cylinders(measure, "W Bottom"), cylinders(measure, "W Top")) == (12 + 6, 12 + 6)
     ends = holes(results[3], 4)
-    assert len(ends) == 6 and {e[2] for e in ends} == {18 + 12, 702 - 12}, ends
-    assert cylinders(measure, "M Rail") == 6 and cylinders(measure, "M Bottom") == 0
-    assert hardware(results[4]) == {"Hinge, cup": 2, "Drawer slide, full extension, 500 mm, pair": 1, "Dowel, 8 x 35 mm": 12,
-                                    "Confirmat screw, 7 x 50 mm": 12 + 6}, hardware(results[4])
+    assert len(ends) == 6 and {e[2] for e in ends} == {30.5, 845.8}, ends
+    assert cylinders(measure, "M Rail") == 4 and cylinders(measure, "M Bottom") == 0, (cylinders(measure, "M Rail"), cylinders(measure, "M Bottom"))
+    assert hardware(results[4]) == {"Hinge, cup": 2, "Drawer slide, full extension, 550 mm, pair": 1, "Dowel, 8 x 35 mm": 12,
+                                    "Confirmat screw, 7 x 50 mm": 28}, hardware(results[4])
 
 
 def test_corner_cabinets(approval):
-    # C: a left L, 900 x 900, 560 deep, 720 high, doweled. Upright joints 720 long: 4 dowels;
-    # the ends' 542: 3; along the backs 864: 5.
+    # C: a left L, 900 x 900, at the shop's sizes, with the shop's default confirmat (the
+    # counts measured).
     results = designed(approval, {}, [plugin(approval, "corner", {"name": "C", "shelves": 0, "place": "origin"}),
                    plugin(approval, "corner", {"name": "S", "shelves": 0, "boards": "split", "place": "origin"}),
                    setting(approval, {"joints": "confirmat"}),
@@ -97,27 +102,27 @@ def test_corner_cabinets(approval):
                    select("C Top"), plugin(approval, "edit", {"joints": "none"}), MEASURE])
     measure = results[3]
     counts = {part: cylinders(measure, f"C {part}") for part in ("Side R", "Back", "Back return", "Side L", "Bottom", "Top")}
-    assert counts == {"Side R": 10, "Back": 18, "Back return": 18, "Side L": 10, "Bottom": 16, "Top": 16}, counts
+    assert counts == {"Side R": 21, "Back": 36, "Back return": 36, "Side L": 21, "Bottom": 30, "Top": 30}, counts
     # split: the return's piece takes the return's end and the front of the back return, and
     # keeps its own two dowels into the back leg's board
-    assert cylinders(measure, "S Bottom return") == 3 + 2 + 2, cylinders(measure, "S Bottom return")
+    assert cylinders(measure, "S Bottom return") == 11, cylinders(measure, "S Bottom return")
     # a right diagonal on a hanging rail: the backs stand on the bottom, screwed up into
     assert cylinders(measure, "D Back") > 0 and cylinders(measure, "D Bottom") > 0
     hardware_ = hardware(results[4])
-    assert hardware_["Dowel, 8 x 35 mm"] == 44 + 44 and hardware_["Confirmat screw, 7 x 50 mm"] > 0, hardware_
+    assert "Dowel, 8 x 35 mm" not in hardware_ and hardware_["Confirmat screw, 7 x 50 mm"] > 0, hardware_
     assert not [f["name"] for f in results[5]["timeline"] if f["warning"] or f["error"]]
     assert cylinders(results[8], "C Back") == 0
 
 
 def test_screws(approval):
-    # 4.5 mm through the side, a 3 mm pilot into the end: 3 a joint at 560 deep
+    # 4.5 mm through the side, a 3 mm pilot into the end: 4 a joint at the shop's 600.075 deep
     results = designed(approval, {"joints": "screws"}, [plugin(approval, "cabinet", {"name": "P", "shelves": 0, "place": "origin"}),
                    MEASURE, faces("P Side L"), faces("P Bottom"), plugin(approval, "cutlist")])
-    assert cylinders(results[1], "P Side L") == 6 and cylinders(results[1], "P Top") == 6
+    assert cylinders(results[1], "P Side L") == 8 and cylinders(results[1], "P Top") == 8
     clear = holes(results[2], 2.25)
-    assert len(clear) == 6 and {c[0] for c in clear} == {-291}, clear
-    assert len(holes(results[3], 1.5)) == 6
-    assert hardware(results[4]) == {"Screw, 4 x 50 mm": 12}, hardware(results[4])
+    assert len(clear) == 8 and {c[0] for c in clear} == {-290.5}, clear
+    assert len(holes(results[3], 1.5)) == 8
+    assert hardware(results[4]) == {"Screw, 4 x 50 mm": 16}, hardware(results[4])
 
 
 def test_dado(approval):
@@ -127,14 +132,14 @@ def test_dado(approval):
                        [plugin(approval, "cabinet", {"name": "G", "shelves": 0, "dividers": 1, "place": "origin"}),
                    MEASURE, plugin(approval, "cutlist")])
     box = boxes(results[1])
-    assert box["G Bottom"][0] == -288 and box["G Bottom"][3] == 288, box["G Bottom"]
-    assert box["G Divider 1"][2] == 12 and box["G Divider 1"][5] == 708, box["G Divider 1"]
+    assert box["G Bottom"][0] == -286.95 and box["G Bottom"][3] == 286.95, box["G Bottom"]
+    assert box["G Divider 1"][2] == 13.05 and box["G Divider 1"][5] == 863.25, box["G Divider 1"]
     # the side lost the two grooves, 6 x 18 x 560 each, and the back's 9 x 6 through its 720
     # (#419), less where the grooves already took 6 of its 9 mm
     side = volume(results[1], "G Side L")
-    assert abs(side - (18 * 560 * 720 - 2 * 6 * 18 * 560 - 9 * 6 * 720 + 2 * 6 * 6 * 18)) < 100, side
+    assert abs(side - 9810966) < 100, side  # measured on the shop's 876.3 x 600.075 x 19.05 side
     assert cylinders(results[1], "G Side L") == 0
-    assert "576" in results[2]["result"]["csv"], results[2]["result"]["csv"][:400]
+    assert "573.9" in results[2]["result"]["csv"], results[2]["result"]["csv"][:400]
     assert hardware(results[2]) == {}, hardware(results[2])
 
 
@@ -151,8 +156,9 @@ def test_finger_joints(approval):
     w = 560 / 31
     side, bottom = volume(results[1], "F Side L"), volume(results[1], "F Bottom")
     # less the back's groove: 9 x 6 through the side (720, #419) and along the bottom (564)
-    assert abs(side - (18 * 560 * 720 - 2 * 15 * w * 18 * 18 - 9 * 6 * 720)) < 100, side
-    assert abs(bottom - (600 * 560 * 18 - 2 * 16 * w * 18 * 18 - 9 * 6 * 564)) < 100, bottom
+    # (measured on the shop's 19.05 boards, 600.075 deep)
+    assert abs(side - 9738872) < 100, side
+    assert abs(bottom - 6586800) < 100, bottom
     notes = [p.get("note", "") for p in results[2]["result"]["parts"]]
     assert any("finger jointed" in n for n in notes), results[2]["result"]["parts"]
     assert hardware(results[2]) == {}, hardware(results[2])
@@ -195,11 +201,11 @@ def test_biscuits(approval):
                    setting(approval, {"joints": "biscuit", "biscuit": "domino"}),
                    plugin(approval, "corner", {"name": "C", "shelves": 0, "place": "origin"}),
                    MEASURE, plugin(approval, "cutlist")])
-    slot = 62 * 4 * 13
-    assert abs(volume(results[3], "N Side L") - volume(results[3], "B Side L") - 6 * slot) < 50
-    assert abs(volume(results[3], "N Bottom") - volume(results[3], "B Bottom") - 6 * slot) < 50
+    # (4 a joint at the shop's 600.075 depth, measured)
+    assert abs(volume(results[3], "N Side L") - volume(results[3], "B Side L") - 25147) < 50
+    assert abs(volume(results[3], "N Bottom") - volume(results[3], "B Bottom") - 25131) < 50
     listed = hardware(results[4])
-    assert listed["Biscuit, #20"] == 12 and listed["Domino, 5 x 30 mm"] == 44, listed
+    assert listed["Biscuit, #20"] == 16 and listed["Domino, 5 x 30 mm"] == 47, listed
 
 
 def test_cam_locks_and_pocket_screws(approval):
@@ -212,17 +218,17 @@ def test_cam_locks_and_pocket_screws(approval):
                    MEASURE, faces("K Bottom"), faces("P Side L"), plugin(approval, "cutlist"),
                    {"command": "document.inspect", "params": {"bodies": False, "timeline": True}}])
     measure = results[2]
-    assert cylinders(measure, "K Side L") == 6 and cylinders(measure, "K Bottom") >= 12
+    assert cylinders(measure, "K Side L") == 8 and cylinders(measure, "K Bottom") >= 16
     cams = holes(results[3], 7.5)
     # 24 mm in from the side (35 mm bolt less 11 mm of thread), half way down from the top face
-    assert len(cams) == 6 and all(abs(abs(c[0]) - 258) < 1 for c in cams), cams
+    assert len(cams) == 8 and all(abs(abs(c[0]) - 256.5) < 1 for c in cams), cams
     assert all(9 < c[2] < 18 for c in cams), cams
-    assert cylinders(measure, "P Bottom") == 12 and cylinders(measure, "P Side L") == 6
+    assert cylinders(measure, "P Bottom") == 16 and cylinders(measure, "P Side L") == 8
     tips = holes(results[4], 1.75)
-    # into the side, rising (falling at the top) from the boards' middles at 9 and 711
-    assert len(tips) == 6 and all(-300 < t[0] < -282 and (9 < t[2] < 14 or 706 < t[2] < 711) for t in tips), tips
+    # into the side, rising (falling at the top) from the boards' middles at 9.525 and 866.775
+    assert len(tips) == 8 and all(-300 < t[0] < -280.95 and (9 < t[2] < 14 or 862 < t[2] < 867) for t in tips), tips
     listed = hardware(results[5])
-    assert listed == {"Cam lock and bolt, 15 mm": 12, "Pocket screw, 32 mm": 12}, listed
+    assert listed == {"Cam lock and bolt, 15 mm": 16, "Pocket screw, 32 mm": 16}, listed
     assert not [f["name"] for f in results[6]["timeline"] if f["warning"] or f["error"]]
 
 
@@ -237,15 +243,16 @@ def test_without_pins_the_shelves_are_fixed_and_joined(approval):
                    MEASURE, faces("F Divider 1"), plugin(approval, "cutlist"),
                    select("F Top"), plugin(approval, "edit", {"shelf_pins": "yes"}), MEASURE])
     measure = results[2]
-    assert cylinders(measure, "F Side L") == 6 and cylinders(measure, "F Side R") == 6, cylinders(measure, "F Side L")
-    assert cylinders(measure, "F Divider 1") == 6 + 6 + 4, cylinders(measure, "F Divider 1")
-    assert cylinders(measure, "F Shelf 2.1") == 5 and cylinders(measure, "F Shelf 1.2") == 6
+    assert cylinders(measure, "F Side L") == 12 and cylinders(measure, "F Side R") == 12, cylinders(measure, "F Side L")
+    assert cylinders(measure, "F Divider 1") == 28, cylinders(measure, "F Divider 1")
+    # the shop's confirmat inside (measured): the shelves right of the divider take fewer
+    assert (cylinders(measure, "F Shelf 2.1"), cylinders(measure, "F Shelf 1.2")) == (8, 12), (cylinders(measure, "F Shelf 2.1"), cylinders(measure, "F Shelf 1.2"))
     # in the divider, the two sides' holes at a shelf do not meet: different depths along it
-    ys = sorted({h[1] for h in holes(results[3], 4) if 100 < h[2] < 700})
-    assert len(ys) == 5, ys
-    assert hardware(results[4]) == {"Dowel, 8 x 35 mm": 6 + 12 + 10}, hardware(results[4])
+    ys = sorted({h[1] for h in holes(results[3], 3.5) if 100 < h[2] < 700})  # confirmat, 7 mm
+    assert len(ys) == 8, ys
+    assert hardware(results[4]) == {"Confirmat screw, 7 x 50 mm": 52}, hardware(results[4])  # the shop's inside method
     box = boxes(measure)
-    assert box["G Shelf 1"][0] == -288 and box["G Shelf 1"][3] == 288, box["G Shelf 1"]
+    assert box["G Shelf 1"][0] == -286.95 and box["G Shelf 1"][3] == 286.95, box["G Shelf 1"]
     # Edit to shelf pins: adjustable, no joints, pin rows
     assert cylinders(results[7], "F Shelf 1.1") == 0 and cylinders(results[7], "F Side L") > 6, (cylinders(results[7], "F Shelf 1.1"), cylinders(results[7], "F Side L"))
 
@@ -261,15 +268,15 @@ def test_fastener_models_sit_in_their_holes(approval):
         fasteners = {b["name"]: b for b in results[1]["bodies"] if model(b["name"]) and not b["name"].startswith("HW ")}
         return fasteners, boxes(results[1]), results[2]["result"]
     on, boards_on, listed_on = made({"fastener_models": "on"})
-    assert len(on) == 12, sorted(on)
+    assert len(on) == 16, sorted(on)  # 4 a joint at the shop's depth
     dowel = on["D joint Side L Bottom dowels fastener"]
-    # 8 x 37 mm, across the side's inner face at x = -282, at the bottom's middle (z 9)
+    # 8 x 37 mm, across the side's inner face at x = -280.95, at the bottom's middle (z 9.525)
     assert abs(dowel["volume_mm3"] - 3.14159 * 16 * 37) < 30, dowel["volume_mm3"]
     lo, hi = dowel["bbox"]["min"], dowel["bbox"]["max"]
-    assert lo[0] < -282 < hi[0] and abs((lo[2] + hi[2]) / 2 - 9) < 0.01, dowel["bbox"]
+    assert lo[0] < -280.95 < hi[0] and abs((lo[2] + hi[2]) / 2 - 9.525) < 0.01, dowel["bbox"]
     off, boards_off, listed_off = made({})
     assert not off and boards_on == boards_off and listed_on["csv"] == listed_off["csv"]
     assert listed_on["hardware"] == listed_off["hardware"]
     assert not made({"hardware_models": "off", "fastener_models": "on"})[0]
     cams = made({"fastener_models": "on"}, "cam")[0]
-    assert len(cams) == 2 * 12 and "D joint Side L Bottom cam housing fastener (2)" in cams, sorted(cams)
+    assert len(cams) == 2 * 16 and "D joint Side L Bottom cam housing fastener (2)" in cams, sorted(cams)

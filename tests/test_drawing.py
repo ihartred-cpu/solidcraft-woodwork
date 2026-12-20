@@ -58,14 +58,14 @@ def test_drawing_of_one_cabinet(approval):
     assert all(v["settings"]["pose"] != "designed" for v in inspected), [v["settings"]["pose"] for v in inspected]
     # Width, height and depth, the overlaid back included.
     values = sorted(round(d["value"], 3) for d in replies[3:6])
-    assert values == [560, 600, 720], values
+    assert values == [600, 600.075, 876.3], values
     assert all(d["status"] == "ok" for d in replies[3:6])
     # The board list: a note per column, every board in it.
     notes = {n["text"].splitlines()[0]: n["text"] for n in replies[6:-1]}
     assert sorted(notes) == ["L x W x T", "Material", "Part", "Qty"], notes
     parts = " ".join(notes["Part"].splitlines())
     assert all(board in parts for board in boards), (boards, parts)
-    assert "720 x 554 x 18" in notes["L x W x T"], notes  # the sides, in front of the back
+    assert "876.3 x 593.7 x 19.1" in notes["L x W x T"], notes  # the sides, in front of the back
     assert replies[-1]["views"] and all(v["status"] == "drawn" for v in replies[-1]["views"])
 
 
@@ -88,7 +88,7 @@ def test_drawing_of_every_cabinet_twice(approval):
     second = next(s for s in drawing["sheets"] if s["name"] == "Cabinet 2")
     dims = [d for v in second["views"] for d in v["dimensions"]]
     _, replies = read(saved, lambda _: [step("drawing.dimension.inspect", dimension=d) for d in dims])
-    assert sorted(round(d["value"]) for d in replies) == [400, 560, 720], replies
+    assert sorted(round(d["value"]) for d in replies) == [400, 600, 876], replies
 
 
 def test_drawing_in_mm_in_an_inch_design(approval):
@@ -125,7 +125,7 @@ def test_drawing_of_appliance_cabinets(approval):
     _, replies = read(saved, lambda _: [step("drawing.dimension.inspect", dimension=d) for d in dims] +
                       [step("drawing.note.inspect", note=n) for n in notes])
     # 600 x 720, 560 deep, measured on the sides
-    assert sorted(round(d["value"]) for d in replies[:3]) == [560, 600, 720], replies[:3]
+    assert sorted(round(d["value"]) for d in replies[:3]) == [600, 600, 876], replies[:3]
     assert all(d["status"] == "ok" for d in replies[:3])
     parts = " ".join(n["text"] for n in replies[3:])
     assert all(b in parts for b in ("Rail front", "Rail back", "Shelf 1")), parts
@@ -145,7 +145,7 @@ def test_drawing_of_a_right_corner_looks_into_its_open_corner(approval):
     named = sorted(v["direction"]["named"] for v in replies)
     assert named == ["front", "iso_front_left", "right"], named
     scales = {v["direction"]["named"]: v["settings"]["scale"]["value"] for v in replies}
-    assert scales == {"front": "1:15", "right": "1:15", "iso_front_left": "1:8"}, scales  # 1:20 before
+    assert scales == {"iso_front_left": "1:8", "front": "1:15", "right": "1:15"}, scales  # 1:20 before
 
 
 def test_drawing_of_an_inset_cabinet_with_an_end_panel(approval):
@@ -158,7 +158,7 @@ def test_drawing_of_an_inset_cabinet_with_an_end_panel(approval):
     drawing, _ = read(saved)
     dims = [d for v in drawing["sheets"][0]["views"] for d in v["dimensions"]]
     _, replies = read(saved, lambda _: [step("drawing.dimension.inspect", dimension=d) for d in dims])
-    assert sorted(round(d["value"]) for d in replies) == [560, 618, 720], replies
+    assert sorted(round(d["value"]) for d in replies) == [600, 619, 876], replies
 
 
 def test_drawing_of_an_inset_cabinet_with_a_filler(approval):
@@ -171,4 +171,4 @@ def test_drawing_of_an_inset_cabinet_with_a_filler(approval):
     drawing, _ = read(saved)
     dims = [d for v in drawing["sheets"][0]["views"] for d in v["dimensions"]]
     _, replies = read(saved, lambda _: [step("drawing.dimension.inspect", dimension=d) for d in dims])
-    assert sorted(round(d["value"]) for d in replies) == [560, 650, 720], replies
+    assert sorted(round(d["value"]) for d in replies) == [600, 650, 876], replies

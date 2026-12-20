@@ -38,7 +38,7 @@ def test_connector_bolts_without_a_base(approval):
         assert cylinders(measure, touching) - cylinders(measure, free) == 8, (touching, cylinders(measure, touching))
     hardware = {h["item"]: h["qty"] for h in results[8]["result"]["hardware"]}
     assert hardware.get("Connector bolt, M6") == 4 and hardware.get("Washer, M6") == 8, hardware
-    for result, outer in ((results[9], 282), (results[10], 318)):
+    for result, outer in ((results[9], 280.95), (results[10], 319.05)):
         bores = [f for f in result["faces"] if abs((f.get("cylinder") or {}).get("radius", 0) - 10) < 0.01]
         # the counterbore's wall: half way into it, 3 mm in from the outer face
         assert len(bores) == 4 and all(abs(abs(f["centroid"][0] - outer) - 3) < 0.5 for f in bores), bores
@@ -122,7 +122,7 @@ def test_an_edit_after_the_height_changed_in_parameters_drops_the_bolts(approval
     assert cylinders(measure, "B Side L") - cylinders(measure, "B Side R") == 8, cylinders(measure, "B Side L")
     assert not boltholes(results[9]), results[9]
     assert len(boltholes(results[10])) == 4, results[10]
-    assert sorted({hole[2] for hole in boltholes(results[10])}) == [180.0, 540.0], results[10]
+    assert sorted({hole[2] for hole in boltholes(results[10])}) == [219.07, 657.23], results[10]
 
 
 def test_an_edit_that_keeps_the_overlap_keeps_the_bolts_in_line(approval):

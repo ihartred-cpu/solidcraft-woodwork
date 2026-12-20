@@ -15,9 +15,7 @@ def test_a_board_turned_in_its_sketch(approval):
                                                     "body_name": "Cabinet Shelf 1"}}]
     parts = cli([plugin(approval, "cabinet", {"shelves": 0})] + board + [plugin(approval, "cutlist")])[-1]["result"]["parts"]
     # the cabinet's boards and the turned one, and nothing else
-    assert sorted(n for p in parts for n in p["parts"]) == ["Cabinet Back", "Cabinet Bottom",
-                                                             "Cabinet Shelf 1", "Cabinet Side L",
-                                                             "Cabinet Side R", "Cabinet Top"], parts
+    assert sorted(n for p in parts for n in p["parts"]) == ["Cabinet Back", "Cabinet Bottom", "Cabinet Rail nailer bottom", "Cabinet Rail nailer top", "Cabinet Shelf 1", "Cabinet Side L", "Cabinet Side R", "Cabinet Top"], parts
     shelf = next(p for p in parts if "Cabinet Shelf 1" in p["parts"])
     assert (shelf["length"], shelf["width"], shelf["thickness"]) == (800.0, 150.0, 18.0), shelf
 
@@ -131,11 +129,11 @@ def test_saved_as_a_file(approval):
         # The sheets to buy are the cutting layouts', and the PDF draws them on a page of their own.
         assert sum(s["sheets"] for s in shown["sheets"]) == len(shown["layouts"]) >= 2, shown["sheets"]
         assert shown["layout_units"] == "mm" and shown["oversize"] == [] and shown["sheet_mm"] == [2440, 1220]
-        assert [(w["part"], w["length"], w["width"], w["thickness"]) for w in shown["worktops"]] == [("Worktop", 600, 600, 38)], shown["worktops"]
+        assert [(w["part"], w["length"], w["width"], w["thickness"]) for w in shown["worktops"]] == [("Worktop", 640.1, 600, 38)], shown["worktops"]
         assert all(p["part"] != "Worktop" for layout in shown["layouts"] for p in layout["parts"])
         assert all(s["thickness"] != 38 for s in shown["sheets"]), shown["sheets"]
         side = next(p for layout in shown["layouts"] for p in layout["parts"] if p["part"] == "Cabinet Side L")
-        assert {side["w"], side["h"]} == {720, 560} and side["x"] >= 10 and side["y"] >= 10, side
+        assert {side["w"], side["h"]} == {876.3, 600.1} and side["x"] >= 10 and side["y"] >= 10, side
         plain = (folder / "Plain.pdf").read_bytes()
         pages = lambda pdf: pdf.count(b"/Type /Page ")
         assert b"(Worktops, bought to length)" in pdf and b"(Cutting diagrams)" in pdf and b"sheet 1 of 1" in pdf and b"Cutting diagrams" not in plain
@@ -168,16 +166,17 @@ def test_banding_and_grain(approval):
     door, side, shelf = (row(finished, p) for p in ("Cabinet Door", "Cabinet Side L", "T Shelf 1"))
     assert door["banding"] == {"length": 2, "width": 2} and door["grain"], door
     assert door["length"] < door["width"], door  # grain up: the length is the door's height
-    assert side["banding"] == {"length": 1, "width": 0} and (side["length"], side["width"]) == (500, 560), side
-    assert shelf["banding"] == {"length": 1, "width": 0} and shelf["length"] == 364, shelf
+    assert side["banding"] == {"length": 1, "width": 0} and (side["length"], side["width"]) == (500, 600.1), side
+    assert shelf["banding"] == {"length": 1, "width": 0} and shelf["length"] == 361.9, shelf
     assert finished["size"] == "finished" and finished["banding_mm"] == 1
-    birch = next(b for b in finished["banding"] if b["thickness"] == 18)
-    # fronts of sides, top, bottom, shelf, the door all round: 4.68 m and 2.53 m (T), plus 10 %
-    assert abs(birch["metres"] - 7.93) < 0.05, finished["banding"]
+    birch = next(b for b in finished["banding"] if b["thickness"] == 19.1)
+    # fronts of sides, top, bottom, shelf, the door all round, and T's, plus 10 % (measured at
+    # the shop's sizes)
+    assert abs(birch["metres"] - 8.25) < 0.05, finished["banding"]
     assert "Banding,Parts" in finished["csv"] and "Edge banding 1 mm" in finished["csv"]
     cut_door = row(cut, "Cabinet Door")
     assert (cut_door["length"], cut_door["width"]) == (door["length"] - 4, door["width"] - 4), cut_door
-    assert row(cut, "Cabinet Side L")["width"] == 558 and cut["size"] == "cut"
+    assert row(cut, "Cabinet Side L")["width"] == 598.1 and cut["size"] == "cut"
 
 
 def dxf_entities(path):
@@ -210,7 +209,7 @@ def test_saved_as_dxf(approval):
         measure, listed = results[-2], results[-1]["result"]
         names = listed["saved"]
         assert sorted(names) == sorted(p.name for p in folder.iterdir()) and len(names) == len(listed["layouts"]) >= 2, names
-        assert names == ["Box-Birch plywood-6-1.dxf", "Box-Birch plywood-18-1.dxf", "Box-Birch plywood-18-2.dxf"], names
+        assert names == ["Box-Birch plywood-6.4-1.dxf", "Box-Birch plywood-19.1-1.dxf", "Box-Birch plywood-19.1-2.dxf"], names
         circles, layers = [], set()
         for name, layout in zip(names, listed["layouts"]):
             entities, table = dxf_entities(folder / name)
@@ -235,9 +234,9 @@ def test_saved_as_dxf(approval):
         for _, p, x, y, _ in cups:
             assert "Door" in p["part"] and abs(min(x - p["x"], p["x"] + p["w"] - x, y - p["y"], p["y"] + p["h"] - y) - 22.5) < 0.1, (p, x, y)
         # The pins, and the hinge plates' screw holes: on the pins' grid, so here all of them are
-        # pin holes.
+        # pin holes (the shop's line bore: 5 mm, 10 deep).
         sides = [c for c in circles if c[0].startswith("DRILL_5_D1")]
-        assert {c[0] for c in sides} == {"DRILL_5_D12"} and all("Side" in c[1]["part"] for c in sides), sides
+        assert {c[0] for c in sides} == {"DRILL_5_D10"} and all("Side" in c[1]["part"] for c in sides), sides
         assert len(sides) == cylinders(measure, "Cabinet Side L") + cylinders(measure, "Cabinet Side R"), len(sides)
         knobs = [c for c in circles if c[0] == "DRILL_5_THRU"]
         assert len(knobs) == hardware["Knob"] == 2 and all("Door" in c[1]["part"] for c in knobs)
@@ -255,7 +254,7 @@ def test_corner_l_boards_show_their_outline(approval):
                    plugin(approval, "cutlist")])
     laid = {p["part"]: p for layout in results[1]["result"]["layouts"] for p in layout["parts"]}
     for name in ("C Bottom", "C Top", "C Shelf 1"):
-        assert [round(v) for v in laid[name].get("corner", [])] == [322, 322], laid[name]
+        assert [round(v) for v in laid[name].get("corner", [])] == [281, 281], laid[name]
     assert not [n for n, p in laid.items() if "corner" in p and n.split()[1] in ("Side", "Back")], laid
     laid = {p["part"]: p for layout in results[3]["result"]["layouts"] for p in layout["parts"]}
     assert "corner" not in laid["D Bottom"], laid["D Bottom"]
@@ -265,19 +264,19 @@ def test_a_cost_estimate_from_the_prices_in_the_settings(approval):
     # Prices in Woodwork settings (#56): the cut list prices its sheets per material and
     # thickness, the banding a metre and the hardware a piece (`Hinge` prices every hinge
     # line), says what has no price yet, and adds the estimate to its CSV.
-    prices = "Birch plywood 18 = 80; Banding = 0.5; Hinge = 3"
+    prices = "Birch plywood 19.1 = 80; Banding = 0.5; Hinge = 3"
     results = designed(approval, NONE, [plugin(approval, "cabinet", {"doors": 2, "handles": "knob"}),
                                         setting(approval, {"prices": prices}),
                                         plugin(approval, "cutlist", {})])
     list_ = results[1]["result"]
     cost, sheets = list_["cost"], {(s["material"], s["thickness_mm"]): s["sheets"] for s in list_["sheets"]}
     lines = {l["item"]: l for l in cost["lines"]}
-    birch = lines["Birch plywood 18"]
-    assert birch["price"] == 80 and birch["total"] == 80 * sheets[("Birch plywood", 18.0)], birch
+    birch = lines["Birch plywood 19.1"]  # the shop's 19.05 boards, to the tenth
+    assert birch["price"] == 80 and birch["total"] == 80 * sheets[("Birch plywood", 19.1)], birch
     hinges = [l for name, l in lines.items() if name.startswith("Hinge")]
     assert hinges and all(l["price"] == 3 for l in hinges), hinges
     # the back is another sheet, and the knobs have no price yet: asked for, ready to copy
-    assert any(m.endswith(" 6 = ?") for m in cost["missing"]), cost["missing"]
+    assert any(m.endswith(" 6.4 = ?") for m in cost["missing"]), cost["missing"]
     assert any(m.startswith("Knob") for m in cost["missing"]), cost["missing"]
     priced = sum(l.get("total", 0) for l in cost["lines"])
     assert abs(cost["total"] - priced) < 0.01 and cost["total"] > 0, cost

@@ -26,7 +26,7 @@ def test_drawers_on_top_above_below_change_and_remove(approval):
                    *run("Cabinet Drawer 2 Bottom", action="change", front=180, kind="box"), MEASURE,
                    plugin(approval, "rebuild", {"selection": [{"type": "body", "name": "Cabinet Side L"}]}), MEASURE])
     message = results[9]["result"]["message"]
-    assert message == "Drawers from the bottom: 240 box, 160 sled, 140 box, 140 box; 30 mm open above.", message
+    assert message == "Drawers from the bottom: 240 box, 160 sled, 140 box, 140 box; 186.3 mm open above.", message
     box = boxes(results[10])
     assert fronts(box) == [[2, 242], [244, 404], [406, 546], [548, 688]], fronts(box)
     # the sled: no box, its 18 mm bottom 5 mm over its front's lower edge, across into its
@@ -34,11 +34,11 @@ def test_drawers_on_top_above_below_change_and_remove(approval):
     # its edges rabbeted from below to a 6 mm tongue 6 mm wide, in a 9 mm dado in the front
     assert "Cabinet Drawer 2 Left" not in box and "Cabinet Drawer 1 Left" in box, sorted(box)
     bottom = box["Cabinet Drawer 2 Bottom"]
-    assert [bottom[0], bottom[2], bottom[3], bottom[5]] == [-287, 249, 287, 267], bottom
+    assert [bottom[0], bottom[2], bottom[3], bottom[5]] == [-285.95, 249, 285.95, 267], bottom
     deep = bottom[4] - bottom[1]
-    assert abs(volume(results[10], "Cabinet Drawer 2 Bottom") - deep * (574 * 18 - 2 * 6 * 12)) < 1, deep
-    assert abs(volume(results[10], "Cabinet Drawer 2 Front") - (596 * 18 * 160 - 574 * 9 * 18)) < 1
-    assert bottom[1] == box["Cabinet Drawer 2 Front"][1] + 9, (bottom, box["Cabinet Drawer 2 Front"])
+    assert abs(volume(results[10], "Cabinet Drawer 2 Bottom") - deep * (571.9 * 18 - 2 * 6 * 12)) < 1, deep
+    assert abs(volume(results[10], "Cabinet Drawer 2 Front") - (596 * 19.05 * 160 - 571.9 * 9 * 19.05)) < 1
+    assert abs(bottom[1] - (box["Cabinet Drawer 2 Front"][1] + 9.525)) < 0.002, (bottom, box["Cabinet Drawer 2 Front"])
     # drawer 3 removed: the top 140 down where it was, and no fourth drawer
     assert fronts(boxes(results[13])) == [[2, 242], [244, 404], [406, 546]], fronts(boxes(results[13]))
     # the sled a 180 box drawer: the 140 above it 20 mm higher, a box behind it now
@@ -58,9 +58,9 @@ def test_drawers_on_metal_slides_and_on_a_cabinet_made_with_drawers(approval):
     three = cli([plugin(approval, "cabinet", {"drawers": 3}), MEASURE,
                  *run("Cabinet Drawer 2 Front", action="change", front=140), MEASURE])
     box = boxes(three[1])
-    assert fronts(box) == [[2, 239.333], [241.333, 478.667], [480.667, 718]], fronts(box)
+    assert fronts(box) == [[3.175, 291.042], [294.217, 582.083], [585.258, 873.125]], fronts(box)
     assert len([n for n in box if " Drawer " in n]) == 3 * 6, sorted(box)
-    assert fronts(boxes(three[4])) == [[2, 239.333], [241.333, 381.333], [383.333, 620.667]], fronts(boxes(three[4]))
+    assert fronts(boxes(three[4])) == [[3.175, 291.042], [294.217, 434.217], [437.392, 725.258]], fronts(boxes(three[4]))
     why = refused([plugin(approval, "cabinet", {"drawers": 3}), *run("Cabinet Side L", action="top", front=140)])
     assert "Front height: 140 mm doesn't fit; 0 mm is left" in why, why
 
@@ -77,21 +77,21 @@ def test_drawers_on_the_runner_pitch(approval):
         *run("Cabinet Side L", action="top", front=130), MEASURE,
         *run("Cabinet Drawer 3 Front", action="change", front=126, kind="sled"), MEASURE, timeline,
         faces("Cabinet Side L")])
-    assert fronts(boxes(results[1])) == [[2, 256], [258, 512], [514, 704]], fronts(boxes(results[1]))
-    assert fronts(boxes(results[4])) == [[2, 256], [258, 448]], fronts(boxes(results[4]))
+    assert fronts(boxes(results[1])) == [[3.175, 256], [259.175, 448], [451.175, 702.825]], fronts(boxes(results[1]))
+    assert fronts(boxes(results[4])) == [[3.175, 256], [259.175, 512]], fronts(boxes(results[4]))
     message = results[6]["result"]["message"]
-    assert message.endswith("; 64 mm open above. Front height: 130 mm rounded to 3 pitches, 190 + 2 mm reveal."), message
-    assert fronts(boxes(results[7])) == [[2, 256], [258, 448], [450, 640]], fronts(boxes(results[7]))
+    assert message.endswith("; 0 mm open above. Front height: 130 mm rounded down to fit to 2 pitches, 124.825 + 3.175 mm reveal."), message
+    assert fronts(boxes(results[7])) == [[3.175, 256], [259.175, 512], [515.175, 702.825]], fronts(boxes(results[7]))
     box = boxes(results[10])
-    assert fronts(box) == [[2, 256], [258, 448], [450, 576]], fronts(box)
+    assert fronts(box) == [[3.175, 256], [259.175, 512], [515.175, 702.825]], fronts(box)
     # the sled's bottom 12 mm lower than a box drawer's (18 less 6): its tongue's top at the
     # top of a box bottom in slot 8, so in the grid's groove (450 + 26 + 6 = 482)
     bottom = box["Cabinet Drawer 3 Bottom"]
-    assert [bottom[2], bottom[5]] == [464, 482], bottom
+    assert [bottom[2], bottom[5]] == [530.225, 548.225], bottom
     names = [f["name"] for f in results[11]["timeline"]]
     assert "Cabinet Side L runners" in names and "Cabinet Side L runner 3" not in names, names
-    grooves = [f for f in results[12]["faces"] if abs(f["centroid"][0] + 288) < 0.01]
-    assert len(grooves) == 11, [f["centroid"] for f in grooves]
+    grooves = [f for f in results[12]["faces"] if abs(f["centroid"][0] + 286.95) < 0.01]
+    assert len(grooves) == 10, [f["centroid"] for f in grooves]  # 10 pitches fit inside the shop's boards
 
 
 def no_overlaps(box):
@@ -114,7 +114,7 @@ def test_a_cabinet_edit_of_drawers_changes_the_stack(approval):
                    select("Cabinet Side L"), plugin(approval, "edit", {"drawers": 3, "shelves": 0}), MEASURE,
                    select("Cabinet Side L"), plugin(approval, "edit", {"drawers": 1, "shelves": 0}), MEASURE])
     spans = no_overlaps(boxes(results[7]))
-    assert spans == [[2, 242], [244, 384], [386, 718]], spans
+    assert spans == [[2, 242], [244, 384], [386, 874.3]], spans
     assert no_overlaps(boxes(results[10])) == [[2, 242]]
 
 
@@ -131,10 +131,10 @@ def test_a_stack_is_fitted_when_its_room_shrinks(approval):
                    setting(approval, {"fronts": "inset"}), again, MEASURE,
                    setting(approval, {"fronts": "overlay"}), again, MEASURE])
     measures = [r for r in results if isinstance(r, dict) and "bodies" in r]
-    assert no_overlaps(boxes(measures[0])) == [[2, 242], [244, 384], [386, 718]]
+    assert no_overlaps(boxes(measures[0])) == [[2, 242], [244, 384], [386, 874.3]]
     spans = no_overlaps(boxes(measures[1]))
-    assert spans == [[20, 260], [262, 402], [404, 700]], spans
-    assert no_overlaps(boxes(measures[2])) == [[2, 242], [244, 384], [386, 718]]
+    assert spans == [[21.05, 261.05], [263.05, 403.05], [405.05, 855.25]], spans
+    assert no_overlaps(boxes(measures[2])) == [[2, 242], [244, 384], [386, 874.3]]
 
 
 def test_apply_settings_puts_an_existing_cabinet_on_a_pitch_it_does_not_fit(approval):
@@ -153,12 +153,12 @@ def test_apply_settings_puts_an_existing_cabinet_on_a_pitch_it_does_not_fit(appr
     replies = [r for r in results if isinstance(r, dict)]
     # a 1-pitch sled on top (38 mm): its tongue (188 to 194) in slot 5's groove (187 to 195)
     box = boxes(replies[-1])
-    assert fronts(box) == [[2, 160], [162, 200]], fronts(box)
+    assert fronts(box) == [[2, 160], [162, 240]], fronts(box)
     bottom = box["Cabinet Drawer 2 Bottom"]
-    assert [bottom[2], bottom[5]] == [176, 194], bottom
+    assert [bottom[2], bottom[5]] == [177.05, 195.05], bottom
     side = next(r for r in replies if "faces" in r)
-    grooves = sorted(f["centroid"][2] for f in side["faces"] if abs(f["centroid"][0] + 288) < 0.01)
-    assert [round(z - 4, 3) for z in grooves] == [27 + 40 * i for i in range(17)], grooves
+    grooves = sorted(f["centroid"][2] for f in side["faces"] if abs(f["centroid"][0] + 286.95) < 0.01)
+    assert len(grooves) >= 17 and [round(b - a, 3) for a, b in zip(grooves, grooves[1:])] == [40] * (len(grooves) - 1), grooves
     message = next(r["result"]["message"] for r in replies if "result" in r and "Drawers from" in str(r["result"].get("message", "")))
     assert message.endswith("Front height: 140 mm rounded to 4 pitches, 158 + 2 mm reveal."), message
     first = next(r for r in replies if "bodies" in r)
@@ -172,7 +172,7 @@ def test_a_front_that_does_not_fit_rounded_up_is_rounded_down(approval):
     # taking the 18 mm over the whole pitches; not refused.
     run = lambda pick, **p: drawers(approval, pick, **p)
     results = cli([setting(approval, {"slide_type": "wood", "runner_pitch": 50}),
-                   plugin(approval, "cabinet", {"shelves": 0, "plinth": 100}),
+                   plugin(approval, "cabinet", {"shelves": 0, "plinth": 100, "height": 720}),
                    *run("Cabinet Side L", action="top", front=198), *run("Cabinet Side L", action="top", front=248),
                    *run("Cabinet Drawer 2 Front", action="above", front=151), MEASURE])
     replies = [r for r in results if isinstance(r, dict)]

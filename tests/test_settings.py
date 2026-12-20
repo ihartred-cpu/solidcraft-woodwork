@@ -25,8 +25,8 @@ def test_settings(approval):
                    plugin(approval, "corner", {"name": "C", "material": "Oak", "thickness": 18, "plinth": "no"}),
                    MEASURE])
     stored = results[1].get("result", results[1])["settings"]
-    # 100 is the default; Units is kept for the other sections
-    assert stored == {"thickness": 25.4, "plinth_type": "legs", "units": "in"}, stored
+    # 100 is kept: the shop's default toe is 4 in (101.6); Units is kept for the other sections
+    assert stored == {"thickness": 25.4, "plinth": 100, "plinth_type": "legs", "units": "in"}, stored
     box = boxes(results[5])
     material = {b["name"]: b["material"] for b in results[5]["bodies"]}
     # A from the settings: 25.4 mm sides, on 100 mm legs (Plinth Yes); its material its own
@@ -62,12 +62,14 @@ def test_joinery_and_hardware_are_design_wide(approval):
                    MEASURE, {"command": "component.metadata", "params": {"component": "A"}},
                    {"command": "joint.list", "params": {}}])
     stored = results[0].get("result", results[0])["settings"]
-    assert stored == {"joints": "confirmat", "joint_spacing": 500, "hinge_angle": "165", "hardware_models": "off"}, stored
+    # confirmat is the shop's default joint, so it is not stored
+    assert stored == {"joint_spacing": 500, "hinge_angle": "165", "hardware_models": "off"}, stored
     assert results[2].get("result", results[2])["settings"]["joints"] == "none"
     kept = results[6]["metadata"]["io.github.tomasdjo.woodwork"]["params"]
     assert (kept["joints"], kept["joint_spacing"], kept["hinge_angle"], kept["hardware_models"]) == ("confirmat", 500, "165", "off"), kept
-    # 460 mm between the first and last, at most 500 apart: 2 screws a joint
-    assert cylinders(results[5], "A Bottom") == 4, cylinders(results[5], "A Bottom")
+    # the shop's confirmat row is fixed (37 from the front, then every 96), whatever the
+    # spacing: 6 screws a joint in a 600.075 deep cabinet
+    assert cylinders(results[5], "A Bottom") == 12, cylinders(results[5], "A Bottom")
     assert not [b for b in results[5]["bodies"] if b["name"].startswith("HW hinge (")]
     limits = {j["name"]: j["values"][0]["limits"] for j in results[7]["joints"]}
     assert limits["A Door hinge"] == [0, 165], limits
@@ -153,12 +155,12 @@ def test_apply_settings_to_picked(approval):
     reply = results[6]["result"]
     assert sorted(reply["applied"]) == ["A", "W"], reply
     width = lambda box, name: round(box[f"{name} Side L"][3] - box[f"{name} Side L"][0], 3)
-    assert width(after, "A") == width(after, "W") == 19 and width(after, "B") == 18, after
+    assert width(after, "A") == width(after, "W") == 19 and width(after, "B") == 19.05, after
     assert after["A Bottom"][2] == 120 and after["W Bottom"][2] == 0, (after["A Bottom"], after["W Bottom"])
     assert after["B Side L"] == before["B Side L"] and after["A Side L"][0] == before["A Side L"][0]
     hardware = {h["item"]: h["qty"] for h in results[8]["result"]["hardware"]}
-    # A's and W's carcasses (16) and the two at A's plinth's ends
-    assert hardware["Biscuit, #20"] == 18 and "Dowel, 8 x 35 mm" in hardware, hardware
+    # A's and W's carcasses (16) and the two at A's plinth's ends; B keeps the shop's confirmat
+    assert hardware["Biscuit, #20"] == 18 and "Confirmat screw, 7 x 50 mm" in hardware, hardware
     assert results[9]["result"]["applied"] == [], results[9]
     assert "applied" not in results[10]["result"] and boxes(results[11])["B Side L"] == before["B Side L"], results[10]
 
@@ -239,7 +241,7 @@ def test_apply_settings_checks_a_cabinet_against_a_cabinet_it_rebuilds_first(app
     a = plugin(approval, "cabinet", {"name": "A", "width": 600, "doors": 0, "drawers": 0})
     edges = cli([a, {"command": "model.edges", "params": {"body": "A Side L"}}])[1]["edges"]
     edge = next(e for e in edges if e["start"][:2] == e["end"][:2]
-                and abs(e["end"][2] - e["start"][2]) == 720)
+                and abs(abs(e["end"][2] - e["start"][2]) - 876.3) < 0.01)
     height = [{"type": "edge", "body": "A Side L", "index": edge["index"], "point": edge["mid"]}]
     b = plugin(approval, "cabinet", {"name": "B", "place": "line", "line": line,
                                      "width_from_line": True, "height_line": height,
@@ -251,8 +253,8 @@ def test_apply_settings_checks_a_cabinet_against_a_cabinet_it_rebuilds_first(app
                    MEASURE])
     reply, box = results[-2]["result"], boxes(results[-1])
     assert reply["applied"] == ["A", "B"], reply
-    assert box["A Side L"][5] - box["A Side L"][2] == 720, box["A Side L"]
-    assert box["B Side L"][5] - box["B Side L"][2] == 720, box["B Side L"]
+    assert round(box["A Side L"][5] - box["A Side L"][2], 3) == 876.3, box["A Side L"]
+    assert round(box["B Side L"][5] - box["B Side L"][2], 3) == 876.3, box["B Side L"]
     assert "B Drawer 6 Front" in box, sorted(box)
 
 
@@ -269,14 +271,14 @@ def test_apply_settings_refuses_a_script_without_a_selection(approval):
 def test_apply_settings_keeps_what_is_per_cabinet(approval):
     # W, a wall cabinet on a French cleat without a plinth, and B, a base cabinet with one whose
     # door handles were set to pulls by Edit (handles come from Woodwork settings; Edit chooses
-    # one cabinet's). Settings with confirmat, a 120 plinth and knobs, then Apply settings to all
-    # (none picked): both get confirmat, B the 120 plinth; W keeps no plinth and its cleat, B
+    # one cabinet's). Settings with dowels (the shop's default is confirmat), a 120 plinth and
+    # knobs, then Apply settings to all (none picked): both get dowels, B the 120 plinth; W keeps no plinth and its cleat, B
     # its pulls (a cabinet's own choice is kept).
     light = {"shelves": 0, "depth": 300}
     results = cli([plugin(approval, "cabinet", {"name": "W", "plinth": "no", "wall_mount": "cleat", "place": "origin", **light}),
                    plugin(approval, "cabinet", {"name": "B", "plinth": "yes", "doors": 1, "place": "origin", **light}),
                    select("B Door"), plugin(approval, "edit", {"doors": 1, "door_handles": "pull"}),
-                   setting(approval, {"joints": "confirmat", "plinth": 120, "door_handles": "knob"}),
+                   setting(approval, {"joints": "dowels", "plinth": 120, "door_handles": "knob"}),
                    plugin(approval, "rebuild", {}), MEASURE])
     reply = results[5]["result"]
     assert sorted(reply["applied"]) == ["B", "W"], reply
@@ -330,13 +332,13 @@ def test_apply_settings_to_a_cabinet_of_0_5_0(approval):
 
 
 def test_apply_settings_keeps_an_edit_to_no_plinth(approval):
-    # A made with a plinth, then edited to none. Settings with confirmat and a 120 plinth, then
-    # Apply settings to all: A gets confirmat and still has no plinth. Its plinth parameter used
+    # A made with a plinth, then edited to none. Settings with dowels (the shop's default is
+    # confirmat) and a 120 plinth, then Apply settings to all: A gets dowels and still has no plinth. Its plinth parameter used
     # to stay at 100 after the Edit, and Apply settings read the sizes from the parameters.
     light = {"shelves": 0, "depth": 300}
     results = cli([plugin(approval, "cabinet", {"name": "A", "plinth": "yes", "place": "origin", **light}),
                    select("A Side L"), plugin(approval, "edit", {"plinth": "no"}),
-                   setting(approval, {"joints": "confirmat", "plinth": 120}),
+                   setting(approval, {"joints": "dowels", "plinth": 120}),
                    plugin(approval, "rebuild", {}), MEASURE])
     reply = results[4]["result"]
     assert reply["applied"] == ["A"] and "plinth" not in reply["changed"]["A"], reply
@@ -457,11 +459,11 @@ def test_a_section_dialog_keeps_the_other_sections(approval):
     # A dialog per section (`settings-<section>`, the Woodwork settings dropdown): a run of the
     # Display dialog changes the camera and keeps the stored joinery and plinth; the scripts'
     # `settings` entry still takes any field.
-    results = cli([setting(approval, {"joints": "confirmat", "plinth": 150}),
+    results = cli([setting(approval, {"joints": "dowels", "plinth": 150}),  # confirmat is the shop's default
                    plugin(approval, "settings-display", {"camera": "leave"}),
                    setting(approval, {"joints": "cam"})])
     stored = results[1]["result"]["settings"]
-    assert stored == {"joints": "confirmat", "plinth": 150, "camera": "leave"}, stored
+    assert stored == {"joints": "dowels", "plinth": 150, "camera": "leave"}, stored
     assert results[2]["result"]["settings"]["joints"] == "cam", results[2]
 
 

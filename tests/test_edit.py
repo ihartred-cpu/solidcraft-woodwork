@@ -34,9 +34,9 @@ def test_shelves_and_handles_on_a_cabinet_that_was_moved_and_resized(approval):
     box = boxes(results[14])
     # three shelves now, and nothing left of the cabinet as it was
     assert sorted(n for n in box if n.startswith("A Shelf")) == ["A Shelf 1", "A Shelf 2", "A Shelf 3"], sorted(box)
-    assert len([n for n in box if n.startswith("A ")]) == 11, sorted(box)
+    assert len([n for n in box if n.startswith("A ")]) == 12, sorted(box)
     # still 800 wide, where it was moved to: 500 back and 300 up
-    assert box["A Side L"][:3] == [-400, 220, 300] and box["A Side R"][3] == 400, (box["A Side L"], box["A Side R"])
+    assert box["A Side L"][:3] == [-400, 199.962, 300] and box["A Side R"][3] == 400, (box["A Side L"], box["A Side R"])
     # 2 hinge cups and now 2 screw holes for a pull in each door, which is still oak
     assert cylinders(results[14], "A Door L") == cylinders(results[14], "A Door R") == 4
     material = {b["name"]: b["material"] for b in results[14]["bodies"]}
@@ -45,7 +45,7 @@ def test_shelves_and_handles_on_a_cabinet_that_was_moved_and_resized(approval):
     assert material["A Door L"] == "Oak" and material["A Shelf 3"] == "Birch plywood", material
     # the cabinet matched to it still follows its height, and being placed against it, is still
     # held to it: it went along 500 back and 300 up, and stands against the side that is now at 400
-    assert boxes(results[16])["B Top"] == [418, 220, 300 + 882, 982, 780, 300 + 900], boxes(results[16])["B Top"]
+    assert boxes(results[16])["B Top"] == [419.05, 199.962, 1180.95, 980.95, 800.038, 1200], boxes(results[16])["B Top"]
     # and it is one component as before, grounded
     tree = results[17]["components"]
     assert [c["occurrences"][0]["grounded"] for c in tree if c["name"] == "A"] == [True], tree
@@ -99,7 +99,7 @@ def test_a_corner_that_followed_its_place_stays_that_corner(approval):
                    select("K Top"), plugin(approval, "edit", {"shelves": 2}), MEASURE])
     before, after = boxes(results[3]), boxes(results[6])
     # the return's end is its right side, forward at the far end of the run
-    assert before["K Side R"] == [640, -620, 0, 1200, -602, 720], before["K Side R"]
+    assert before["K Side R"] == [599.925, -599.962, 0, 1200, -580.912, 876.3], before["K Side R"]
     # every board but the shelves, which are spaced anew, is where it was
     fixed = lambda box: {name: b for name, b in box.items() if "Shelf" not in name}
     assert "K Shelf 2" in after and fixed(after) == fixed(before), (fixed(after), fixed(before))
@@ -116,10 +116,10 @@ def test_fronts_and_the_reveal_through_edit(approval):
                    change("Cabinet_reveal", "2.5 mm"), MEASURE,
                    select("Cabinet Top"), plugin(approval, "edit", {"shelves": 2}), MEASURE,
                    select("Cabinet Top"), plugin(approval, "edit", {"fronts": "overlay"}), MEASURE])
-    assert door(results[4]) == [-279, -280, 21, 279, -262, 699], door(results[4])
-    assert door(results[6]) == [-279.5, -280, 20.5, 279.5, -262, 699.5], door(results[6])
+    assert door(results[4]) == [-277.95, -300.038, 22.05, 277.95, -280.987, 854.25], door(results[4])
+    assert door(results[6]) == [-278.45, -300.038, 21.55, 278.45, -280.988, 854.75], door(results[6])
     assert door(results[9]) == door(results[6]) and "Cabinet Shelf 2" in boxes(results[9]), door(results[9])
-    assert door(results[12]) == [-297.5, -300.5, 2.5, 297.5, -282.5, 717.5], door(results[12])
+    assert door(results[12]) == [-297.5, -321.588, 2.5, 297.5, -302.537, 873.8], door(results[12])
 
 
 def test_drawers_with_doors_and_the_drawer_height_through_edit(approval):
@@ -135,14 +135,14 @@ def test_drawers_with_doors_and_the_drawer_height_through_edit(approval):
                    drive("Cabinet Drawer 1 slide", 200), drive("Cabinet Door hinge", 90), MEASURE])
     front = lambda measure: boxes(measure)["Cabinet Drawer 1 Front"][2:6:3]
     door = lambda measure: boxes(measure)["Cabinet Door"][2:6:3]
-    assert front(results[3]) == [568, 718] and door(results[3]) == [102, 566], (front(results[3]), door(results[3]))
+    assert front(results[3]) == [723.125, 873.125] and door(results[3]) == [103.175, 719.95], (front(results[3]), door(results[3]))
     assert "Cabinet Rail" in boxes(results[3]), sorted(boxes(results[3]))
     # the 200 set in the design survives an edit of something else
-    assert front(results[7]) == [518, 718] and "Cabinet Shelf 2" in boxes(results[7]), front(results[7])
-    assert front(results[10]) == [598, 718] and door(results[10]) == [102, 596], (front(results[10]), door(results[10]))
+    assert front(results[7]) == [673.125, 873.125] and "Cabinet Shelf 2" in boxes(results[7]), front(results[7])
+    assert front(results[10]) == [753.125, 873.125] and door(results[10]) == [103.175, 749.95], (front(results[10]), door(results[10]))
     # under the door: the 120 front from the plinth up, the door over it
-    assert front(results[13]) == [102, 222] and door(results[13]) == [224, 718], (front(results[13]), door(results[13]))
-    assert boxes(results[16])["Cabinet Drawer 1 Front"][1] == -300 - 200, boxes(results[16])["Cabinet Drawer 1 Front"]
+    assert front(results[13]) == [103.175, 223.175] and door(results[13]) == [226.35, 873.125], (front(results[13]), door(results[13]))
+    assert boxes(results[16])["Cabinet Drawer 1 Front"][1] == -522.263, boxes(results[16])["Cabinet Drawer 1 Front"]
     assert boxes(results[16])["Cabinet Door"][1] < -500, boxes(results[16])["Cabinet Door"]
 
 
@@ -266,6 +266,6 @@ def test_an_edit_off_a_base_builds_at_the_cabinets_own_height(approval):
     assert results[5]["result"]["edited"] is True, results[5]
     side = boxes(results[6])["A Side L"]
     # its own 720 mm again, standing where the base left it
-    assert side[5] - side[2] == 720, side
+    assert side[5] - side[2] == 876.3, side
     assert "A Drawer 6" in [c["name"] for c in results[7]["components"]], results[7]
 
