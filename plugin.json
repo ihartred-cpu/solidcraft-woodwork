@@ -246,7 +246,7 @@
         "effect": "edit", "job": true,
         "slots": [{ "kind": "menu", "name": "Import room" }, { "kind": "ribbon", "name": "Import room" }],
         "input_schema": {
-          "type": "object", "x-solidcraft-icon": "icons/room.svg",
+          "type": "object", "x-solidcraft-icon": "icons/room.svg", "x-solidcraft-preview": false,
           "required": [],
           "properties": {
             "file": { "type": "string", "title": "Room file", "description": "Its name in the room folder approved at install.", "default": "", "maxLength": 80 }

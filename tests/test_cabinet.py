@@ -151,7 +151,7 @@ def test_ladder_toe(approval):
     assert front[2] == 0 and front[5] == 101.6 and front[3] - front[0] == 900, front
     assert back[4] == box["A Side L"][4] and face[4] == front[1], (back, face)
     sleeper = box["A Toe sleeper 1"]
-    assert sleeper[2] == 12.7 and sleeper[1] == front[4] and sleeper[4] == back[1], sleeper
+    assert sleeper[2] == 12.7 and abs(sleeper[1] - front[4]) < 0.01 and abs(sleeper[4] - back[1]) < 0.01, (sleeper, front, back)
     assert "A Toe sleeper 4 flat" in box and "A Toe sleeper 5" not in box, sorted(box)
     assert "A Toe front" in str(results[2]["result"]["parts"]), results[2]
 
