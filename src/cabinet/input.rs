@@ -425,6 +425,18 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
             || (0.0..d - t).contains(&plinth_setback),
         "the plinth set-back must be 0 up to the depth less a panel thickness",
     )?;
+    if plinth > 0.0 && plinth_type == "ladder" {
+        check(
+            plinth_setback >= t && plinth_setback + 2.0 * t < d,
+            "a ladder toe needs a plinth set-back of a panel thickness or more, \
+             and room behind it for the toe boards",
+        )?;
+        check(plinth > 12.7, "a ladder toe needs a plinth over 12.7 mm")?;
+        check(
+            taper == 0.0 && !bowed && !curved,
+            "a ladder toe is for square cabinets: pick Plinth type Board",
+        )?;
+    }
     check(
         // frame: a board of the carcass, a worktop's torsion box's (#380), not in the dialog
         matches!(

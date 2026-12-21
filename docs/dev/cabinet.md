@@ -661,6 +661,9 @@ place, ground), so a builder only returns its commands and `Kit`'s summary.
   count) and survived; with them everywhere it did not. So `examples/kitchen.py` sets Fastener
   models off before all but the units on the return (`LATE`), made after the wall corner.
   Fasteners everywhere cost the kitchen about 1.2 s on its slowest run (7.4 to 8.5 s).
+- `plinth_type` `ladder` (custom only, `Cabinet::ladder_toe`): the sides stand on the frame as on
+  legs (`closed` is false), `plinth_setback` places the front toe, sizes are the shop's Pytha
+  wizard's (`SLEEPER_*`). `corner::input` turns it into `board`.
 - `plinth_type` (Woodwork settings and Edit; `fittings::plinth_type`, `board` when absent, so older cabinets keep theirs):
   `board` is `<Name> Plinth` (the corner's two, or the diagonal's turned one), joined to the
   sides by the carcass's joinery on a box cabinet (#402), `plinth_setback`

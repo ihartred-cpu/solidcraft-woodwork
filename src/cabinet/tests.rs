@@ -214,6 +214,63 @@ fn plinth_types() {
 }
 
 #[test]
+fn a_ladder_toe_stands_under_the_sides() {
+    let p = json!({"width": 900, "plinth": 101.6, "plinth_type": "ladder",
+                   "plinth_setback": 76.2, "thickness": 19.05});
+    let (commands, _) = build(&p).unwrap();
+    let side = named(&commands, "Cabinet Side L");
+    assert_eq!(side["corner"][2], "Cabinet_plinth");
+    assert_eq!(side["height"], "Cabinet_height - Cabinet_plinth");
+    assert!(!has(&commands, "Cabinet Plinth"));
+    let front = named(&commands, "Cabinet Toe front");
+    assert_eq!(
+        front["corner"][1],
+        "Cabinet_plinth_setback - Cabinet_depth/2"
+    );
+    assert_eq!(front["length"], "Cabinet_width");
+    assert_eq!(front["height"], "Cabinet_plinth");
+    let face = named(&commands, "Cabinet Toe face");
+    assert_eq!(
+        face["corner"][1],
+        "Cabinet_plinth_setback - Cabinet_thickness - Cabinet_depth/2"
+    );
+    let back = named(&commands, "Cabinet Toe back");
+    assert_eq!(
+        back["corner"][1],
+        "Cabinet_depth - Cabinet_thickness - Cabinet_depth/2"
+    );
+    // 900 wide: four sleepers, no more than 16 in apart, the last one's flat board on its left
+    assert!(has(&commands, "Cabinet Toe sleeper 4"));
+    assert!(!has(&commands, "Cabinet Toe sleeper 5"));
+    let sleeper = named(&commands, "Cabinet Toe sleeper 2");
+    assert_eq!(sleeper["height"], "Cabinet_plinth - 12.7 mm");
+    assert_eq!(
+        sleeper["width"],
+        "Cabinet_depth - Cabinet_plinth_setback - 2*Cabinet_thickness"
+    );
+    let flat = |n: u32| named(&commands, &format!("Cabinet Toe sleeper {n} flat"));
+    let x = |v: &Value| {
+        let at = v["corner"][0].as_str().unwrap();
+        at.trim_end_matches(" - Cabinet_width/2").to_string()
+    };
+    assert!(
+        x(flat(1)).ends_with("+ Cabinet_thickness"),
+        "{}",
+        x(flat(1))
+    );
+    assert!(x(flat(4)).ends_with("- 69.85 mm"), "{}", x(flat(4)));
+    // a filler-narrow cabinet: the sleepers alone
+    let narrow = json!({"width": 150, "plinth": 101.6, "plinth_type": "ladder",
+                        "plinth_setback": 76.2, "shelves": 0});
+    let (commands, _) = build(&narrow).unwrap();
+    assert!(has(&commands, "Cabinet Toe sleeper 2"));
+    assert!(!has(&commands, "Cabinet Toe sleeper 1 flat"));
+    // the face needs a board's room in front of the front toe
+    let err = build(&json!({"plinth": 100, "plinth_type": "ladder", "plinth_setback": 0}));
+    assert!(err.unwrap_err().contains("ladder toe"));
+}
+
+#[test]
 fn the_plinth_set_back_is_a_parameter() {
     let named = |commands: &[(&str, Value)], name: &str| -> Value {
         let found = commands.iter().find(|c| c.1["name"] == name);

@@ -696,7 +696,7 @@ pub fn fields(entry: &str, values: &Value, stored: &Value) -> Value {
         // Finger-joint the bottom too only matters over a board or notch plinth; Plinth type is
         // in another dialog, so the stored one decides (a schema condition can't name it).
         let plinth = stored["document"]["settings"]["plinth_type"].as_str();
-        if section == "joinery" && matches!(plinth, Some("legs" | "casters")) {
+        if section == "joinery" && matches!(plinth, Some("ladder" | "legs" | "casters")) {
             let field = reply.entry("finger_bottom").or_insert(json!({}));
             field["visible"] = json!(false);
         }

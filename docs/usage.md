@@ -174,7 +174,17 @@ Yes (the default): the plinth set in Woodwork settings, its height (100 mm unles
 
 **Plinth / toe kick type** (Woodwork settings): **Board**: a board under the cabinet, Plinth set-back from the front (`Name Plinth`); on a box cabinet, joined to the sides by Joinery (with dowels, biscuits, cam locks, confirmats, screws or pocket screws, one fastener in the middle of its height at each end; a groove in a dado; interlocking fingers with finger joints). **Notched sides**: no board; each side has a toe kick Plinth set-back deep cut out of its front bottom corner, as high as the plinth, and the bottom sits on top of it, so you can fit one long plinth board along a whole run yourself (the cut list gives a notched side's size over the notch and says so). **Legs**: no board; the whole carcass stands on adjustable legs as high as the plinth (`Name Leg 1` and on, 40 mm round, 50 mm in from the edges: four, six on a cabinet over 900 mm wide), which the cut list counts as hardware and leaves out of the boards. An end panel still reaches the floor. **Casters**: the same, on locking casters so the cabinet rolls (`Name Caster 1` and on: an 80 mm plate under the bottom and a wheel, at the legs' places but 50 mm in from the inside of the sides; four 4 mm pilot holes for each plate in the bottom panel, 60 mm apart). Needs a plinth of at least 50 mm, counted as "Caster, locking" in the cut list's hardware; an end panel stops at the cabinet's bottom. Corner cabinets too.
 
-**Plinth / toe kick set-back** (Woodwork settings): With a Board or Notched sides plinth: how far the board, or the notch, is back from the front. 50 mm (2 in) by default, 0 to 200, less than the depth less a panel. The parameter `Name_plinth_setback`.
+**Ladder toe** (this branch only) is the shop's toe frame under the sides, which end on top of
+it: `Name Toe front` at the set-back, `Name Toe face` on the front of it, `Name Toe back` flush
+with the rear, `Name Toe sleeper 1`, `2`... no more than 16 in apart from front to back, stopping
+1/2 in above the floor, and beside each a 2-3/4 in board lying flat at the top (`... flat`, left
+out on a cabinet too narrow for it). The set-back must be at least a board's thickness. Nothing
+is drilled; each cabinet has its own frame (they are not joined along a run), there is no
+mitred return at a finished end, and the number of sleepers is set when the cabinet is made.
+Box cabinets only: a corner cabinet gets the board plinth, and a tapered, bowed or curved
+cabinet refuses it.
+
+**Plinth / toe kick set-back** (Woodwork settings): With a Board, Notched sides or Ladder toe plinth: how far the board, the notch, or the ladder's front toe board is back from the front. 50 mm (2 in) by default, 0 to 200, less than the depth less a panel. The parameter `Name_plinth_setback`.
 
 ### Fronts: overlay or inset
 

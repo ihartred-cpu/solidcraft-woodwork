@@ -55,7 +55,11 @@ pub fn read<'a>(kit: &Kit, p: &'a Value) -> Result<Input<'a>, String> {
     );
     let t = size("thickness", 18.0)?;
     let plinth = size("plinth", 0.0)?;
-    let plinth_type = crate::fittings::plinth_type(p, plinth)?;
+    // ponytail: no ladder toe on a corner cabinet: it gets the board plinth.
+    let plinth_type = match crate::fittings::plinth_type(p, plinth)? {
+        "ladder" => "board",
+        kind => kind,
+    };
     let plinth_setback = size("plinth_setback", crate::fittings::KICK_RECESS)?;
     let shelves = num(p, "shelves", 1.0)?;
     let pins = p

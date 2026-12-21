@@ -251,9 +251,9 @@ pub fn cabinets_of(
 }
 
 /// The first words of a cabinet's boards and parts after the cabinet's name.
-const BOARD_WORDS: [&str; 16] = [
+const BOARD_WORDS: [&str; 17] = [
     "Side", "Top", "Bottom", "Back", "Door", "Drawer", "Shelf", "Plinth", "Rail", "Divider",
-    "Cleat", "Wall", "Leg", "Filler", "End", "Caster",
+    "Cleat", "Wall", "Leg", "Filler", "End", "Caster", "Toe",
 ];
 
 /// The cabinet a body belongs to by its name alone: what comes before its first board word.

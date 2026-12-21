@@ -41,6 +41,11 @@ const STRETCHER_D: f64 = 114.3;
 // the bottom, a tall cabinet (`TALL_H` or more, on a plinth) a third midway.
 const NAILER_H: f64 = 69.85;
 const TALL_H: f64 = 1500.0;
+// The shop's ladder toe (custom branch, its Pytha wizard's): sleepers no more than 16 in apart,
+// stopping 1/2 in above the floor, each with a 2-3/4 in board lying flat against it at the top.
+const SLEEPER_SPACING: f64 = 406.4;
+const SLEEPER_CLEAR: f64 = 12.7;
+const SLEEPER_FLAT_W: f64 = 69.85;
 const PLAY: f64 = 0.5; // an egg-crate notch's play round the rib it takes, mm
 
 /// What the steps of a build share: the checked input, and the sizes as expressions.
@@ -493,7 +498,7 @@ pub fn build(p: &Value) -> Result<(Commands, Value), String> {
     let crossed = p["_cross_at"].as_array().is_some_and(|c| !c.is_empty());
     let inner = inner || crossed;
     // The sides reach the floor below a raised bottom (not on legs or casters).
-    let closed = input.plinth > 0.0 && !matches!(input.plinth_type, "legs" | "casters");
+    let closed = input.plinth > 0.0 && !matches!(input.plinth_type, "ladder" | "legs" | "casters");
     let joinery = Joinery::new(&kit, p, (input.t, &et), inner, closed)?;
     let side_mm = if back == "overlay" { d - input.bt } else { d };
     joinery.fits(CARCASS, side_mm, p, "the sides")?;
@@ -800,9 +805,10 @@ impl Cabinet<'_> {
             true => input.plinth_type,
             false => "none",
         };
-        // On legs or casters the whole carcass stands on them; else the sides reach the floor.
+        // On a ladder toe, legs or casters the whole carcass stands on them; else the sides reach
+        // the floor.
         let (side_z, side_h) = match plinth {
-            "legs" | "casters" => (epl.clone(), format!("{eh} - {epl}")),
+            "ladder" | "legs" | "casters" => (epl.clone(), format!("{eh} - {epl}")),
             _ => (zero.clone(), eh.clone()),
         };
         // Under skins (#380) the sides stand between the bottom and the top, in a dado into them.
@@ -1104,7 +1110,8 @@ impl Cabinet<'_> {
             }
         }
         // A parameter while it is used, or once made (as the reveal): an edit takes it up.
-        let kick = match matches!(plinth, "board" | "notch") || kit.has("plinth_setback") {
+        let kick = match matches!(plinth, "board" | "notch" | "ladder") || kit.has("plinth_setback")
+        {
             true => kit.parameter("plinth_setback", input.plinth_setback, "plinth set-back"),
             false => mm(input.plinth_setback),
         };
@@ -1130,6 +1137,7 @@ impl Cabinet<'_> {
                     kit.panel(&part, [x, &zero, &zero], [et, &kick, epl], Some(&target));
                 }
             }
+            "ladder" => self.ladder_toe(&kick),
             "legs" | "casters" => {
                 // A caster's plate stays under the bottom panel, clear of the sides.
                 let inset = match plinth {
@@ -1429,6 +1437,49 @@ impl Cabinet<'_> {
                     self.joinery.joint_by(method, &joint);
                 }
             }
+        }
+    }
+
+    /// The shop's ladder toe under the sides (custom branch): `Toe front` at the set-back,
+    /// `Toe face` on it, `Toe back` flush with the rear, sleepers between the two and a flat
+    /// board beside each. All as wide as the cabinet; `kick` is the set-back.
+    /// ponytail: screwed at assembly, nothing drilled; one frame per cabinet, not joined along a
+    /// run; no mitred return at a finished end; the sleepers' count is fixed at build.
+    fn ladder_toe(&self, kick: &str) {
+        let (kit, input) = (self.kit, self.input);
+        let (ed, ew, et, epl) = (&self.ed, &self.ew, &self.et, &self.epl);
+        let zero = mm(0.0);
+        let board = |part: &str, y: &str| {
+            kit.panel(part, [&zero, y, &zero], [ew, et, epl], None);
+        };
+        board("Toe front", kick);
+        board("Toe back", &format!("{ed} - {et}"));
+        board("Toe face", &format!("{kick} - {et}"));
+        let y = format!("{kick} + {et}");
+        let len = format!("{ed} - {kick} - 2*{et}");
+        let z = mm(SLEEPER_CLEAR);
+        let high = format!("{epl} - {z}");
+        let flat_z = format!("{epl} - {et}");
+        let flat_w = mm(SLEEPER_FLAT_W);
+        let n = ((input.w / SLEEPER_SPACING).ceil() as usize + 1).max(2);
+        // too narrow for the flat boards: the sleepers alone
+        let flats = input.w >= 2.0 * (input.t + SLEEPER_FLAT_W);
+        for i in 0..n {
+            let x = format!("({ew} - {et})*{i}/{}", n - 1);
+            let part = format!("Toe sleeper {}", i + 1);
+            kit.panel(&part, [&x, &y, &z], [et, &len, &high], None);
+            if !flats {
+                continue;
+            }
+            // on the sleeper's right, or on its left where that would run into the end one
+            let at = (input.w - input.t) * i as f64 / (n - 1) as f64;
+            let right = at + input.t + SLEEPER_FLAT_W <= input.w - input.t;
+            let fx = match right {
+                true => format!("{x} + {et}"),
+                false => format!("{x} - {flat_w}"),
+            };
+            let part = format!("Toe sleeper {} flat", i + 1);
+            kit.panel(&part, [&fx, &y, &flat_z], [&flat_w, &len, et], None);
         }
     }
 

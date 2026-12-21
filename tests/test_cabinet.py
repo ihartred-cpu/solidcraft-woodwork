@@ -140,6 +140,22 @@ def test_casters(approval):
     assert "Caster" not in str(cutlist["parts"]), cutlist["parts"]
 
 
+def test_ladder_toe(approval):
+    # the shop's toe frame: the sides stand on it, its boards reach the floor and the rear
+    results = designed(approval, NONE, [plugin(approval, "cabinet", {"name": "A", "width": 900, "plinth": 101.6, "plinth_type": "ladder"}),
+                   MEASURE,
+                   plugin(approval, "cutlist")])
+    box = boxes(results[1])
+    assert "A Plinth" not in box and box["A Side L"][2] == 101.6, sorted(box)
+    front, back, face = box["A Toe front"], box["A Toe back"], box["A Toe face"]
+    assert front[2] == 0 and front[5] == 101.6 and front[3] - front[0] == 900, front
+    assert back[4] == box["A Side L"][4] and face[4] == front[1], (back, face)
+    sleeper = box["A Toe sleeper 1"]
+    assert sleeper[2] == 12.7 and sleeper[1] == front[4] and sleeper[4] == back[1], sleeper
+    assert "A Toe sleeper 4 flat" in box and "A Toe sleeper 5" not in box, sorted(box)
+    assert "A Toe front" in str(results[2]["result"]["parts"]), results[2]
+
+
 def test_plinth_types(approval):
     # A on a set-back board, B with notched sides beside it, C on legs (1000 wide: six) beside
     # that; the cut list, a drawing of B, and an Edit that puts A on legs.
